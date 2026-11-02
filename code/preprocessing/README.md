@@ -38,7 +38,9 @@ inputs. The only edited files are the two Python scripts in
 ## Known gaps
 
 - The scripts that downloaded the ERA5-Land daily files and the MERRA-2 files
-  used in stage 3 were not preserved. `download_era5land.py` retrieves the
+  used in stage 3 were not preserved. For MERRA-2, the surviving file for
+  2016-01-01 records the collection (`M2I1NXASM`, v5.12.4) and the exact
+  OPeNDAP subset request (see `data/README.md`). `download_era5land.py` retrieves the
   same product, variable, domain and period as monthly files. BA degree hours
   rebuilt from those files reproduce the archived ERA5-Land inputs for all 31
   BAs and every hour to within 0.021 degree-hours at the maximum and 0.0007 on
@@ -58,7 +60,8 @@ inputs. The only edited files are the two Python scripts in
   which is frozen on Zenodo (DOI 10.5281/zenodo.3690240, record 4116342 for
   later versions); re-running stage 2 against a newer release or against the
   live EIA API will not reproduce the archived demand series exactly.
-- The cell-level NARR and MERRA2 files (`data/cells/`, ≈5 GB) are not in the
-  Zenodo archive; they are available from the author (SHA-256 checksums in
-  `data/README.md`), or can be rebuilt with the stage-3 scripts from the NOAA
-  and NASA downloads after adapting their paths.
+- The cell-level NARR and MERRA2 files (`data/cells/`, ≈5 GB) are not publicly
+  archived; they are available from the author on request (SHA-256 checksums
+  in `data/README.md`). The stage-3 scripts document how they were built from
+  the NOAA and NASA files, but rebuilding them needs adapted paths and has not
+  been tested.

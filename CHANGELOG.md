@@ -6,6 +6,22 @@ This file tracks all edits made to convert Chapter 3 from dissertation format to
 
 ## [Unreleased]
 
+### 2026-11-02 — Eighth-pass review
+
+The review found no numerical mismatch; its three requested changes and one polish item are done:
+1. **Release and availability:**
+   - **Repository:** created at <https://github.com/Sisihawaii/reanalysis-temperature-demand>, private until submission. The first commit holds the state before this pass.
+   - **Paper:** the availability statement gives the real repository URL and says the code "will be made public" and the BA inputs "will be archived" on Zenodo (DOI to be added once the record is reserved). This replaces the literal `USERNAME/REPOSITORY` and `zenodo.XXXXXXX` placeholders.
+   - **Cell files:** the cell-level NARR/MERRA2 files stay private by decision, and the paper and READMEs now say so plainly: available on request; without them, script 11 cannot be rerun. The README no longer calls them "too large for the archive" (Zenodo allows 50 GB per record).
+   - **MERRA-2 source:** the surviving file for 2016-01-01 identifies the collection as `M2I1NXASM` (`inst1_2d_asm_Nx`, hourly instantaneous), version 5.12.4, DOI 10.5067/3Z173KIE2TPD. Its metadata records the exact OPeNDAP request, now quoted in `data/README.md`; the paper names the collection.
+2. **Retransformation:** a constant factor cancels from each BA's response but not necessarily from the regional totals, which add exponentiated predictions across BAs.
+   - Script 11 now saves each model's Duan smearing factor (`smear` in `perturbation_sensitivity.csv`; 1.0006–1.0052) and writes `perturbation_smearing_check.csv`.
+   - Weighting the BAs by these factors changes the regional totals by at most 0.0006 percentage points, and the reported summer totals by less than 0.0004 (0.00018 at +1°C, as the review found). The paper and README state this; Duan (1983) is added to the references.
+3. **Table 14:** the caption notes that rounded parts may differ from the total by 0.01.
+- **Polish:** links are dark blue text instead of colored boxes (`hyperref` `colorlinks`). The longer availability text adds a page (40 pages).
+- **Verification:** stage 2 of script 11 was rerun from the saved intermediate. All gates pass, and every other output is byte-identical, apart from the run timestamp in `perturbation_validation.csv` and the figure's creation date. The paper compiles without errors or warnings.
+- **Not done (optional new research suggested by the review):** an out-of-period test on post-2018 data, and calendar-block bootstrap intervals for the paired contrasts.
+
 ### 2026-10-30 — Presentation fixes
 
 - **Product name:** the paper (97 places), the labels and comments of the analysis scripts, and the README now use the official name "ERA5-Land". The text had said "ERA5-land", while the perturbation tables and Figure 9 already said "ERA5-Land". The archived preprocessing scripts are unchanged. Because "L" is slightly wider than "l", the abstract grew by one line and pushed the JEL codes onto page 2; dropping one "the" from its last sentence brings them back to page 1.

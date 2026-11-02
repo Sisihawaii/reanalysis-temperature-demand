@@ -86,6 +86,7 @@ FINAL_FILES <- c(
   file.path(TABLE_DIR, c("perturbation_sensitivity.csv", "perturbation_summary.csv",
                          "perturbation_paired.csv", "perturbation_stability.csv",
                          "perturbation_decomposition.csv", "perturbation_decomposition_summary.csv",
+                         "perturbation_smearing_check.csv",
                          "table_perturbation.tex", "table_perturbation_stability.tex",
                          "table_perturbation_decomposition.tex")),
   file.path(FIG_DIR, "fig_perturbation_sensitivity.pdf"))
@@ -310,8 +311,9 @@ window_idx <- function(rows, peak_dt) list(
   winter = rows$month %in% c(12, 1, 2),
   peak   = rows$date_time %in% peak_dt)
 
-# Ratios of summed exp(prediction) over identical hours are invariant to a constant
-# retransformation (smearing) factor. Sums are kept so that regional totals can be formed.
+# Each BA's ratio of summed exp(prediction) over identical hours is invariant to a constant
+# retransformation (smearing) factor. Sums are kept so that regional totals can be formed;
+# those add BAs, so BA-specific factors would reweight them (checked in Part F).
 response_sums <- function(base_pred, pert_pred, idx) {
   out <- list()
   for (w in WINDOWS) {
@@ -340,6 +342,7 @@ for (reg in names(SF_MAP)) {
       base_pred <- predict(fit, matched)
       idx <- window_idx(matched, peak_hours[[paste(reg, sid)]])
       b_cdh <- unname(coef(fit)["cdh_18"]); b_hdh <- unname(coef(fit)["hdh_18"])
+      smear <- mean(exp(residuals(fit)))   # Duan smearing factor, used only for the Part F check
 
       for (k in PERTURBATIONS) {
         th <- 18 - k
@@ -350,7 +353,7 @@ for (reg in names(SF_MAP)) {
         rs <- response_sums(base_pred, pert_pred, idx)
         results[[length(results) + 1]] <- c(list(
           region = reg, BA = sid, dataset = ds, delta_T = k,
-          coef_cdh = b_cdh, coef_hdh = b_hdh,
+          coef_cdh = b_cdh, coef_hdh = b_hdh, smear = smear,
           dcdh_summer = mean(d_cdh[idx$summer]),
           dhdh_winter = mean(d_hdh[idx$winter]),
           mean_demand = mean(matched$demand), n_hours = nrow(matched)), rs)
@@ -402,6 +405,18 @@ summary_dt <- results_df[, .(
   mean_dcdh_summer = mean(dcdh_summer), mean_dhdh_winter = mean(dhdh_winter)
 ), by = .(region, dataset, delta_T)]
 fwrite(summary_dt, staged(file.path(TABLE_DIR, "perturbation_summary.csv")))
+
+# A regional total adds exponentiated predictions across BAs, so BA-specific retransformation
+# factors would reweight the BAs. Check: totals recomputed with each model's Duan smearing
+# factor minus the reported totals, in percentage points.
+smear_chk <- rbindlist(lapply(WINDOWS, function(w) results_df[, .(
+  window = w,
+  tot = (sum(get(paste0("pert_", w))) / sum(get(paste0("base_", w))) - 1) * 100,
+  tot_smeared = (sum(smear * get(paste0("pert_", w))) / sum(smear * get(paste0("base_", w))) - 1) * 100
+), by = .(region, dataset, delta_T)]))
+smear_chk[, diff := tot_smeared - tot]
+stopifnot(max(abs(smear_chk[window == "summer"][summary_dt, on = .(region, dataset, delta_T), tot - i.tot_summer])) < 1e-9)
+fwrite(smear_chk, staged(file.path(TABLE_DIR, "perturbation_smearing_check.csv")))
 
 # Paired cross-product differences across BAs (+1 degC). The se_* columns are descriptive,
 # sd / sqrt(n) of the BA-level differences (undefined for ERCOT's single BA); they do not
@@ -469,6 +484,9 @@ for (k in PERTURBATIONS) {
     cat(sprintf("    summer spread (equal-BA) = %.2f pp\n", max(sv) - min(sv)))
   }
 }
+cat(sprintf("\nBA-specific smearing factors (%.4f-%.4f) change the regional totals by at most %.6f pp (summer: %.6f pp)\n",
+            min(results_df$smear), max(results_df$smear), max(abs(smear_chk$diff)),
+            max(abs(smear_chk[window == "summer", diff]))))
 cat("\nPaired differences across BAs (+1 degC):\n"); print(paired, digits = 3)
 cat("\nLeave-one-year-out stability (+1 degC summer, regional equal-BA means):\n"); print(stab_wide, digits = 3)
 cat("\n+1 degC summer decomposition (equal-BA means; the two parts sum to the response):\n")
@@ -562,7 +580,8 @@ tex3 <- c(
          "changes in population-weighted degree hours per summer hour; because the population weights sum to one, ",
          "$\\Delta\\text{CDH} - \\Delta\\text{HDH} = 1$ in every hour. Each part is the percentage change in predicted ",
          "summer demand when only that term is perturbed, plus half of the small interaction, so that the two parts ",
-         "sum to the response in the last column (the summer column of Table~\\ref{tab:perturbation}).}"),
+         "sum to the response in the last column (the summer column of Table~\\ref{tab:perturbation}). ",
+         "Entries are rounded to two decimals, so the displayed parts may differ from the total by 0.01.}"),
   "\\label{tab:perturbation_decomposition}",
   "\\footnotesize",
   "\\begin{tabular}{llrrrrr}",
