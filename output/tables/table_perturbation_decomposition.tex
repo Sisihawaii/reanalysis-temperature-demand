@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+\centering
+\caption{Decomposition of the model-implied $+1^\circ$C summer demand response into the parts due to the cooling and heating degree-hour terms (equal-BA means). $\Delta$CDH and $\Delta$HDH are the mean changes in population-weighted degree hours per summer hour; because the population weights sum to one, $\Delta\text{CDH} - \Delta\text{HDH} = 1$ in every hour. Each part is the percentage change in predicted summer demand when only that term is perturbed, plus half of the small interaction, so that the two parts sum to the response in the last column (the summer column of Table~\ref{tab:perturbation}).}
+\label{tab:perturbation_decomposition}
+\footnotesize
+\begin{tabular}{llrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Degree-hour change} & \multicolumn{3}{c}{Demand response (\%)} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-7}
+Region & Dataset & $\Delta$CDH & $\Delta$HDH & CDH term & HDH term & Total \\
+\midrule
+East & ERA5-Land & 0.95 & -0.05 & +4.24 & -0.04 & +4.20 \\
+ & NARR & 0.94 & -0.06 & +3.87 & -0.06 & +3.82 \\
+ & MERRA2 & 0.93 & -0.07 & +3.98 & -0.06 & +3.92 \\
+\addlinespace
+West & ERA5-Land & 0.77 & -0.23 & +2.11 & -0.21 & +1.90 \\
+ & NARR & 0.76 & -0.24 & +2.25 & -0.21 & +2.05 \\
+ & MERRA2 & 0.74 & -0.26 & +1.84 & -0.22 & +1.62 \\
+\addlinespace
+ERCOT & ERA5-Land & 1.00 & 0.00 & +3.80 & 0.00 & +3.80 \\
+ & NARR & 1.00 & 0.00 & +3.29 & 0.00 & +3.29 \\
+ & MERRA2 & 1.00 & 0.00 & +3.44 & 0.00 & +3.43 \\
+\bottomrule
+\end{tabular}
+\end{table}

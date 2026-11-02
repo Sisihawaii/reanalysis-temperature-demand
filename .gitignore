@@ -1,0 +1,38 @@
+# --- Input data: not in the repository (see data/README.md) ---
+data/*
+!data/README.md
+
+# --- Derived intermediates that the scripts regenerate ---
+output/all_data.RDS
+output/all_data_aligned.RDS
+output/DW*_era5_*.RDS
+output/intermediate/
+output/tables/perturbation_staging/
+
+# --- Console logs written by run_all.sh ---
+logs/
+
+# --- Superseded outputs that no current script writes (kept locally only) ---
+output/legacy/
+
+# --- LaTeX build files ---
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# --- Internal working notes ---
+IMPROVEMENT_PLAN.md
+SUBMISSION_TODO.md
+
+# --- OS / editor ---
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+__pycache__/

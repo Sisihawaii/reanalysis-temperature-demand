@@ -1,0 +1,7 @@
+"region","bandwidth","ERA5_signif","NARR_signif","nonsignif"
+"EAST",29,14,0,1
+"EAST",72,14,0,1
+"EAST",168,13,0,2
+"WEST",29,8,2,5
+"WEST",72,8,2,5
+"WEST",168,8,2,5

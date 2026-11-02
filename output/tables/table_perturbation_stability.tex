@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{Cross-BA variation and year-refit stability of cross-product differences in the model-implied $+1^\circ$C summer demand response. Paired differences are means across BAs of the BA-level difference in the predicted summer demand change (percentage points). In parentheses is a descriptive standard error, the standard deviation of the BA-level differences divided by $\sqrt{n}$ (undefined for ERCOT's single BA); it summarizes variation across BAs and does not account for model-estimation uncertainty or for dependence across BAs that share weather conditions. The last two columns give the range of the regional mean difference across the three leave-one-year-out refits of each model, evaluated on the full sample---a stability check, not a confidence interval. ERA5 denotes ERA5-Land.}
+\label{tab:perturbation_stability}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Paired difference across BAs (descriptive SE)} & \multicolumn{2}{c}{Range across year-refits} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Region & ERA5 $-$ NARR & ERA5 $-$ MERRA2 & ERA5 $-$ NARR & ERA5 $-$ MERRA2 \\
+\midrule
+East & +0.38 (0.05) & +0.28 (0.05) & [+0.33, +0.45] & [+0.25, +0.30] \\
+West & -0.15 (0.07) & +0.28 (0.03) & [-0.19, -0.14] & [+0.26, +0.30] \\
+ERCOT & +0.51 (--) & +0.37 (--) & [+0.47, +0.57] & [+0.26, +0.41] \\
+\bottomrule
+\end{tabular}
+\end{table}

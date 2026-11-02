@@ -1,0 +1,31 @@
+sf_id,ba_codes,primary_name,region,IC
+1,AEC,PowerSouth Energy Cooperative,Southeast,East
+2,"FPL, HST",Florida Power & Light Co.,Florida,East
+3,"DUK, YAD",Duke Energy Carolinas,Carolinas,East
+4,"JEA, SEPA, SOCO",JEA,Florida,East
+5,LGEE,LG&E and KU Services Company as agent for Louisville Gas and Electric Company and Kentucky Utilities Company,Midwest,East
+6,ISNE,New England ISO,New England ISO,East
+7,NYIS,New York Independent System Operator,New York Independent System Operator,East
+8,"EEI, MISO, OVEC, SPA","Electric Energy, Inc.",Midwest,East
+9,"FMPP, SEC",Florida Municipal Power Pool,Florida,East
+10,PJM,"PJM Interconnection, LLC",Mid-Atlantic,East
+11,AECI,"Associated Electric Cooperative, Inc.",Midwest,East
+12,"CPLE, CPLW, SC, SCEG",Duke Energy Progress East,Carolinas,East
+13,"FPC, GVL, NSB, TAL, TEC","Duke Energy Florida, Inc.",Florida,East
+14,TVA,Tennessee Valley Authority,Tennessee Valley Authority,East
+15,SWPP,Southwest Power Pool,Central,East
+1,EPE,El Paso Electric Company,Southwest,West
+2,IPCO,Idaho Power Company,Northwest,West
+3,"BANC, CISO, IID, LDWP, TIDC",Balancing Authority of Northern California,California,West
+4,NEVP,Nevada Power Company,Northwest,West
+5,PACE,PacifiCorp East,Northwest,West
+6,PSCO,Public Service Company of Colorado,Northwest,West
+7,PNM,Public Service Company of New Mexico,Southwest,West
+8,WAUW,Western Area Power Administration - Upper Great Plains West,Northwest,West
+9,AVA,Avista Corporation,Northwest,West
+10,WACM,Western Area Power Administration - Rocky Mountain Region,Northwest,West
+11,"HGMA, WALC","New Harquahala Generating Company, LLC - HGBA",Southwest,West
+12,"AZPS, DEAA, GRIF, GRMA, SRP, TEPC",Arizona Public Service Company,Southwest,West
+13,"GWA, NWMT, WWA","NaturEner Power Watch, LLC (GWA)",Northwest,West
+14,"GRID, PACW","Gridforce Energy Management, LLC",Northwest,West
+15,"BPAT, CHPD, DOPD, GCPD, PGE, PSEI, SCL, TPWR",Bonneville Power Administration,Northwest,West

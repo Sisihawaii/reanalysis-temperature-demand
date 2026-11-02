@@ -1,0 +1,393 @@
+\documentclass[12pt]{article}
+
+% --- Packages ---
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{natbib}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{placeins}
+\usepackage{ragged2e}
+\usepackage[table]{xcolor}
+\usepackage{multirow}
+\usepackage{microtype}
+
+\doublespacing
+
+% Float-only pages: floats start at the top with normal spacing (LaTeX centers them by default)
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{\floatsep}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+
+% --- Title ---
+\title{How Reanalysis Temperature Choice Affects Hourly Electricity Demand Models in the United States}
+
+\author{Sisi Zhang\thanks{Department of Economics, University of Hawai`i at M\=anoa. Email: sisiz@hawaii.edu}}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+\begin{abstract}
+\begin{spacing}{1.5}
+\noindent This paper compares three reanalysis temperature products---ERA5-Land (9~km), NARR (32~km), and MERRA2 (50~km)---as inputs to an hourly electricity demand model for 31 U.S.\ balancing authorities (BAs), 2016--2018. ERA5-Land gives the highest held-out predictive $R^2$ in 25 of 31 BAs; on regional average the ranking ERA5-Land $>$ NARR $>$ MERRA2 holds in all three interconnects, with held-out log-demand RMSE 5.7\% (East), 2.0\% (West), and 13.6\% (ERCOT) below NARR's. Most BA-level differences are significant by Diebold-Mariano tests, but several Western BAs favor NARR. Block-averaging ERA5-Land to NARR's and MERRA2's grid spacing barely changes regional held-out fit, suggesting that output-grid resolution is not the main source of the differences. Under a uniform $+1^\circ$C warming of grid-cell temperatures, the models' regional-average summer demand responses differ across products by 0.4--0.5 percentage points (0.8--1.1 at $+2^\circ$C), ERA5-Land's being largest in the East and ERCOT and NARR's in the West, an ordering stable across leave-one-year-out refits. Reanalysis choice thus affects temperature sensitivities used in climate-impact projections.
+
+\smallskip
+\noindent \textbf{Keywords:} reanalysis temperature, ERA5-Land, NARR, MERRA2, electricity demand, weather data comparison
+
+\smallskip
+\noindent \textbf{JEL codes:} Q41, Q54, C53
+\end{spacing}
+\end{abstract}
+
+% ============================================================
+% 1. INTRODUCTION
+% ============================================================
+\section{Introduction}
+
+Three reanalysis temperature products are widely available for modeling hourly electricity demand in the United States: ERA5-Land \citep{m19} at 9~km spatial resolution, NARR \citep{m04} at roughly 32~km, and MERRA2 \citep{gelaro17} at about 50~km. They differ not only in grid spacing but also in temporal resolution (hourly vs.\ 3-hourly for NARR), observation coverage, and the assimilation systems that produced them. Because temperature enters demand models nonlinearly through heating and cooling degree hours, even modest differences in the temperature input can propagate into meaningful differences in estimated demand sensitivity. Which product should a researcher choose?
+
+In this paper, I compare air temperature from these three products by measuring how each affects the goodness of fit of an hourly electricity demand model \citep{ROBERTS2022104940}. The comparison spans 15 consolidated balancing authorities in each of the Eastern and Western Interconnects, plus ERCOT (Texas). I employ in-sample adjusted $R^2$, leave-one-year-out cross-validation, Diebold-Mariano tests on held-out squared errors, seasonal decomposition, and extreme-temperature subsample analysis. I verify the robustness of the results to the choice of spline degrees of freedom in the demand model. As a sensitivity test, I block-average ERA5-Land output to roughly NARR's and MERRA2's nominal grid spacing and repeat the demand-modeling pipeline on the coarsened grids. Finally, I assess the practical significance of dataset choice by feeding uniform $+1^\circ$C and $+2^\circ$C temperature perturbations through each product's fitted demand model, quantifying how the choice of reanalysis product affects model-implied demand sensitivity to warming.
+
+In general, ERA5-Land has the best goodness of fit on average across the entire US, while a few balancing authorities in the Western Interconnect show mixed results. The ranking is consistent with the spatial resolution of the datasets: the finest resolution (ERA5-Land at 9~km) produces the best fit, the coarsest (MERRA2 at 50~km) produces the worst, and NARR (32~km) falls in between. Block-averaging ERA5-Land output to comparable grid spacing changes held-out fit little, with the coarsened product still outperforming both NARR and MERRA2 in the majority of regions. This suggests that output-grid resolution is not the main source of the performance differences, though the experiment cannot identify which upstream product differences are responsible.
+
+Weather data, especially temperature, is essential for various economic analyses. In the short run, temperature affects agricultural output, individual productivity, electricity consumption, and time allocation \citep{amnpt20, ROBERTS2022104940}. In the long run, climate data informs analyses of economic growth, health, mortality, and adaptation \citep{djo12, bhm15, ch16}. Ground-level station observations have considerable missing data and limited spatial coverage \citep{msm22}, and station quality is inconsistent across countries---stations are often sparse or nonexistent in low-income countries \citep{ahss13}. Even in high-income countries, stations may miss local urban heat-island exposure \citep{msm22}. Weather reanalysis products provide a consistent alternative by assimilating observations into physical models with global coverage. Several studies have compared station and reanalysis temperature, finding generally good agreement but noting that higher spatial resolution does not automatically guarantee better performance for all outcomes \citep{msm22, sls20}. Among reanalysis products, cross-variable evaluations find that performance varies by variable and region \citep{amyulu, xfm, ke24}, underscoring the need for domain-specific comparisons.
+
+This paper contributes to a growing literature on weather data choice in applied economics. \citet{ahss13} emphasize that weather data choice is ``not innocuous'' and that measurement differences propagate through nonlinear temperature-outcome functions---a concern amplified when reanalysis-derived demand models serve as inputs for climate-impact projections \citep{aa11, bhm15}. Prior work has compared reanalysis datasets against station observations for precipitation \citep{amyulu, xfm} and temperature \citep{ke24, sls20}. Outcome-based comparisons of weather data sources have been conducted for electric load forecasting \citep{hww15} and photovoltaic simulation \citep{rs20}. More broadly, reanalysis data is increasingly used as a primary input for energy systems analysis \citep{sp18}, and a recent workshop report highlights priority research needs at the weather-energy interface \citep{bgetal21}. The specific contribution here is a matched-hour, 31-region US comparison of three reanalysis temperature products evaluated through a common electricity demand model, together with a model-implied sensitivity analysis that quantifies how dataset choice affects projected demand responses to warming.
+
+The rest of the paper is organized as follows: Section~2 describes the methods, Section~3 introduces the data, Section~4 presents results, Section~5 discusses the findings, and Section~6 concludes.
+
+
+% ============================================================
+% 2. METHODS
+% ============================================================
+\section{Methods}
+
+\subsection{Hourly electricity demand model}
+
+I use the same regression model to estimate hourly electricity demand as in \citet{ROBERTS2022104940}. The model regresses hourly electricity consumption on a linear trend, an interaction of hour-of-day splines, hour-of-year splines, and a day-of-week indicator, together with weather variables. The hourly demand for each consolidated balancing authority is estimated separately. The \textit{Weather Model} is:
+\begin{equation}
+\label{eq:weather}
+d_{t} = \gamma \cdot t + s_h(\text{hod}_t) \times s_d(\text{hoy}_t) \times I(\text{dow}_t) + \alpha_h \text{HDH}_t + \alpha_c \text{CDH}_t + u_t
+\end{equation}
+where $d_t$ is the log of hourly electricity consumption, $\gamma \cdot t$ is a linear trend, $s_h(\text{hod}_t)$ is a natural spline for hour of the day, $s_d(\text{hoy}_t)$ is a natural spline for hour of the year, and $I(\text{dow}_t)$ is the day-of-week indicator. The spline functions and indicator are fully interacted. The weather variables are population-weighted averages of grid-cell-level degree hours: $\text{HDH}_t = \sum_g w_g \max\{18 - T_{g,t},\ 0\}$ is the heating degree hour and $\text{CDH}_t = \sum_g w_g \max\{T_{g,t} - 18,\ 0\}$ is the cooling degree hour, where $T_{g,t}$ is the temperature at grid cell $g$ and time $t$, and $w_g$ is the population weight for grid cell $g$ within the balancing authority, with weights summing to one. Because the max operator is applied at the grid-cell level before aggregation, CDH and HDH can both be positive in the same hour when some cells are above and others below the 18$^\circ$C threshold.
+
+To account for weather heterogeneity within each region, I also estimate a \textit{Climate Model} that adds climate variables:
+\begin{equation}
+\label{eq:climate}
+d_{t} = \gamma \cdot t + s_h(\text{hod}_t) \times s_d(\text{hoy}_t) \times I(\text{dow}_t) + \alpha_h \text{HDH}_t + \alpha_c \text{CDH}_t + \beta_h \text{ClimHDH}_t + \beta_c \text{ClimCDH}_t + u_t
+\end{equation}
+where $\text{ClimHDH}_t$ is the population-weighted interaction between the 3-year (2016--2018) average HDH per grid cell and the hourly HDH, and similarly for $\text{ClimCDH}_t$. These variables capture within-region climate heterogeneity. Because the climate norms are computed over the same three years used in the leave-one-year-out cross-validation, each held-out fold's climate features partly reflect the held-out year's weather (though not its demand). This retrospective construction is shared across all datasets and does not affect the Weather Model results, which do not use climate terms.
+
+The primary specification uses fixed spline degrees of freedom ($\text{df} = 5$ for both hour-of-day and hour-of-year splines) across all balancing authorities. This common specification ensures that all results are comparable across regions and datasets, and that differences in model fit reflect only the temperature input, not differences in model flexibility. As a sensitivity check, I also report results using the BA-specific optimal spline degrees of freedom from \citet{ROBERTS2022104940}, which were selected by three-fold cross-validation with one year held out per fold: over a grid of 4 to 20, first for hour of day and then for hour of year, the chosen values minimize the mean held-out RMSE of log demand. For the Eastern Interconnect, the optimal hour-of-day degrees of freedom range from 19 to 20, and hour-of-year degrees of freedom range from 4 to 12. For the Western Interconnect, the ranges are 9--20 and 6--13, respectively.
+
+\subsection{Comparison metrics}
+
+The primary comparison metric is the adjusted $R^2$ from each regression. A higher adjusted $R^2$ indicates a better fit of the demand model when using temperature from a given reanalysis dataset.
+
+To ensure a fair comparison, I restrict all three datasets to the same set of observations for each balancing authority. NARR's 3-hourly data is spline-interpolated to hourly, and a small number of hours with missing data in any one dataset are dropped from all three. This guarantees that differences in $R^2$ reflect only the temperature data, not sample composition.
+
+In addition to in-sample $R^2$, I report:
+\begin{itemize}
+    \item \textbf{Held-out RMSE and predictive $R^2$}: Leave-one-year-out cross-validation (training on two of three years, predicting the held-out year) for all 31 balancing authorities. Predictive $R^2$ is defined as $1 - \text{SS}_{\text{res}} / \text{SS}_{\text{tot}}$, where the sums of squares are computed on the held-out year. Because this design can train on years after the held-out year, it is a retrospective model comparison, not a prospective forecast evaluation.
+    \item \textbf{Diebold-Mariano tests}: To assess whether held-out prediction differences are statistically significant, I compute the Diebold-Mariano (1995) test statistic using held-out squared errors. Newey-West HAC standard errors with a Bartlett kernel (bandwidth $= n^{1/3}$, approximately 29 hours) are used to account for serial correlation. The two-sided test is applied to each BA separately.
+    \item \textbf{Marginal weather contribution}: The adjusted-$R^2$ gap ratio
+    \[
+    (R^2_{\text{weather, adj}} - R^2_{\text{baseline, adj}}) \;/\; (1 - R^2_{\text{baseline, adj}}),
+    \]
+    measuring the fraction of the baseline model's remaining adjusted $R^2$ gap closed by adding weather variables, computed on the full sample.
+    \item \textbf{RMSE by subsample}: Root mean squared error decomposed by season and by temperature regime (cold, mild, hot), using held-out predictions. Temperature regimes are defined using ERA5-Land temperature as a common reference across all datasets, so all products are evaluated on the same set of hours.
+\end{itemize}
+
+
+% ============================================================
+% 3. DATA
+% ============================================================
+\section{Data}
+
+\subsection{Reanalysis weather data}
+
+I compare three reanalysis datasets for the period 2016--2018:
+
+\begin{itemize}
+    \item \textbf{NARR}: Air temperature at 2 meters from the North American Regional Reanalysis, at roughly 32~km spatial resolution and 3-hourly temporal resolution. This is the dataset used in \citet{ROBERTS2022104940} and serves as the baseline for comparison. The 3-hourly data is interpolated to hourly with a cubic spline, per grid cell, to match the hourly electricity demand data. Coverage: 1979--present.
+    \item \textbf{MERRA2}: Hourly 2-meter temperature from NASA's Modern-Era Retrospective Analysis for Research and Applications, Version~2, at about 50~km spatial resolution. Coverage: 1980--present.
+    \item \textbf{ERA5-Land}: Hourly 2-meter temperature from ECMWF's ERA5-Land reanalysis, at 9~km spatial resolution. This is the highest-resolution dataset in the comparison. Coverage: 1950--present.
+\end{itemize}
+
+Table~\ref{tab:datasets} summarizes the key characteristics of each product.
+
+\begin{table}[htbp]
+\centering
+\caption{Characteristics of the three reanalysis datasets compared.}
+\label{tab:datasets}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Dataset & Source & Spatial Res. & Temporal Res. & Coverage & Variable \\
+\midrule
+ERA5-Land & ECMWF & 9~km & 1~hour & 1950--present & 2m temp \\
+NARR & NCEP/NOAA & 32~km & 3~hours (interp.) & 1979--present & air.2m \\
+MERRA2 & NASA GMAO & 50~km & 1~hour & 1980--present & T2M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For each dataset, I first calculate CDH and HDH for each grid cell. I then aggregate $\sim$1~km grid population data from NASA SEDAC's U.S.\ Census Grids (Summary File~1), 2010 vintage, to match the resolution of each weather grid and calculate population weights for each grid cell within each balancing authority region. Because ERA5-Land is a land-only product, grid cells that it treats as water, mostly along coasts and large lakes, have no ERA5-Land temperature; they are excluded and the remaining weights are rescaled to sum to one (the excluded cells carry at most 5\% of a region's population weight). Finally, I compute the population-weighted average temperature, CDH, and HDH for each region and hour. The degree hours are the weather variables in the demand model.
+
+\subsection{Temperature comparison across datasets}
+
+Before comparing demand model performance, I briefly compare the temperature data itself. Table~\ref{tab:temp_summary} reports the average temperature statistics across balancing authorities for each dataset and interconnect. The three datasets are highly correlated: the average pairwise correlation between ERA5-Land and MERRA2 is 0.993 in the East and 0.987 in the West, between ERA5-Land and NARR is 0.984 in both interconnects, and between NARR and MERRA2 is 0.980 (East) and 0.971 (West). Despite high correlations, there are systematic differences: ERA5-Land reports temperatures about 0.4$^\circ$C lower than NARR on average in the Eastern Interconnect (0.1$^\circ$C in the West), and the mean absolute hourly difference between ERA5-Land and NARR is about 1.3$^\circ$C in the East and 1.5$^\circ$C in the West. Figure~\ref{fig:temp_density} shows the temperature distributions by dataset and interconnect.
+
+\input{output/tables/table_temp_summary.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{output/figures/fig_temp_density.pdf}
+\caption{Temperature distribution by reanalysis dataset for the Eastern (left) and Western (right) Interconnects, 2016--2018. Population-weighted hourly temperatures averaged across balancing authorities.}
+\label{fig:temp_density}
+\end{figure}
+
+\subsection{Hourly electricity data}
+
+The hourly electricity data is from the Energy Information Administration (EIA) Form 930 Hourly Electric Grid Monitor, in the screened and imputed release of \citet{ruggles20} (version 1.1), which replaces missing and anomalous hourly values with imputed ones. The demand from each balancing authority is aggregated into 15 consolidated regions for both the Eastern and Western Interconnects (Figure~\ref{fig:ba_map} in the Appendix). The aggregation technique, which merges smaller balancing authorities based on geographic overlap to better match geospatial variation in weather to hourly demand while preserving transmission connectivity, is described in \citet{ROBERTS2022104940}. Table~\ref{tab:ba_east} and Table~\ref{tab:ba_west} in the Appendix list the constituent utilities for each consolidated region. After aligning the three datasets to the same set of hours for each BA, the analysis sample contains approximately 26,000 hourly observations per BA over the three-year period.
+
+
+% ============================================================
+% 4. RESULTS
+% ============================================================
+\section{Results}
+
+\subsection{In-sample comparison}
+
+Table~\ref{tab:r2_east_weather} reports the in-sample adjusted $R^2$ for the weather model across all 15 balancing authorities in the Eastern Interconnect. ERA5-Land produces the highest $R^2$ for all 15 balancing authorities. On average, ERA5-Land achieves an adjusted $R^2$ of 0.925, compared to 0.917 for NARR and 0.905 for MERRA2. The $R^2$ difference between ERA5-Land and NARR ranges from 0.002 to 0.019 across BAs, and ERA5-Land outperforms MERRA2 by 0.004 to 0.031. ERCOT shows a similar pattern, with ERA5-Land achieving the highest fit. Figure~\ref{fig:r2_east} displays the BA-level results.
+
+\input{output/tables/table2_r2_east_weather.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig2_r2_east_weather.pdf}
+\caption{In-sample adjusted $R^2$ for the Weather Model by balancing authority, Eastern Interconnect.}
+\label{fig:r2_east}
+\end{figure}
+
+In the Western Interconnect (Table~\ref{tab:r2_west_weather} and Figure~\ref{fig:r2_west}), the results are more mixed. ERA5-Land has the highest average $R^2$ (0.899 vs.\ 0.896 for NARR and 0.888 for MERRA2), but NARR outperforms ERA5-Land for 5 of 15 BAs in the weather model. These tend to be BAs in the mountainous interior West, where the complex terrain may limit the advantage of finer spatial resolution. The average $R^2$ difference between ERA5-Land and NARR is smaller in the West (0.003) than in the East (0.008).
+
+\input{output/tables/table2_r2_west_weather.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig3_r2_west_weather.pdf}
+\caption{In-sample adjusted $R^2$ for the Weather Model by balancing authority, Western Interconnect.}
+\label{fig:r2_west}
+\end{figure}
+
+In terms of held-out log-demand RMSE averaged across BAs, ERA5-Land's weather-model RMSE is about 5.7\% below NARR in the East, 2.0\% below in the West, and 13.6\% below in ERCOT, though the Western gains are heterogeneous across BAs. As an illustrative error scale, the Eastern RMSE difference of 0.0038 log points corresponds to roughly 0.4\% of the mean hourly demand of approximately 22~GWh per Eastern BA, or about 85~MWh per BA per hour; this is a first-order approximation, not a direct reduction in MWh forecast error. Figure~\ref{fig:dotwhisker} shows the BA-level distribution of held-out RMSE for the Eastern and Western Interconnects.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{output/figures/fig_dotwhisker_rmse.pdf}
+\caption{Held-out log-demand RMSE by balancing authority for each reanalysis dataset, Eastern and Western Interconnects (30 BAs; leave-one-year-out cross-validation, weather model). Lower values indicate better prediction.}
+\label{fig:dotwhisker}
+\end{figure}
+
+The climate model results are qualitatively similar, with ERA5-Land producing the highest average fit in both interconnects. In the Western Interconnect climate model, the ERA5-Land and NARR averages are close (differing by about 0.001 in adjusted $R^2$), with ERA5-Land slightly ahead.
+
+\subsection{Out-of-sample cross-validation}
+
+I apply leave-one-year-out cross-validation to all 31 balancing authorities. Table~\ref{tab:cv_summary} reports the average out-of-sample $R^2$ by region.
+
+\input{output/tables/table_cv_summary.tex}
+
+The ranking ERA5-Land $>$ NARR $>$ MERRA2 is preserved in held-out evaluation. The gap between in-sample adjusted $R^2$ and held-out predictive $R^2$ ranges from 0.014 (ERA5-Land) to 0.020 (MERRA2) for the Eastern weather model. The held-out $R^2$ values are lower than in-sample values, as expected. The gap is descriptively larger for coarser datasets, though the in-sample and held-out metrics differ in definition (adjusted versus predictive $R^2$), so this pattern should not be over-interpreted.
+
+\subsection{Statistical significance}
+
+To test whether the prediction differences are statistically significant, I apply Diebold-Mariano tests \citep{dm95} comparing held-out squared errors. Table~\ref{tab:dm_summary_main} summarizes the results.
+
+\input{output/tables/table_dm_summary_main.tex}
+
+In the Eastern Interconnect, ERA5-Land produces significantly lower held-out squared errors than NARR in 14 out of 15 BAs (the remaining BA is not significant in either direction). Against MERRA2, ERA5-Land wins significantly in all 15 Eastern BAs. In the West, ERA5-Land has lower errors in 10 of 15 BAs, of which 8 are statistically significant; NARR wins significantly in 2 of the remaining 5. ERA5-Land's advantage over MERRA2 is more uniform: it wins all 15 Western BAs, 14 significantly. Applying a Benjamini-Hochberg correction at the 5\% level across the 31 BA-level ERA5-Land vs.\ NARR weather-model tests retains all 25 nominally significant directional results (23 ERA5-Land wins and 2 NARR wins). Figure~\ref{fig:dm_test} displays the test statistics by BA.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig7_dm_test.pdf}
+\caption{Diebold-Mariano test statistics for ERA5-Land vs.\ NARR by balancing authority. Negative values indicate ERA5-Land has lower held-out squared errors. Dashed lines show the 5\% critical value ($\pm 1.96$).}
+\label{fig:dm_test}
+\end{figure}
+
+The primary DM tests use a Bartlett HAC bandwidth of $\lfloor n^{1/3} \rfloor \approx 29$ hours. Because hourly squared-error differentials can remain serially dependent beyond one day, I also report results for the Eastern and Western Interconnects with bandwidths of 72 hours (3 days) and 168 hours (1 week). In the Eastern Interconnect, the number of significant ERA5-Land wins is stable: 14 at bandwidth 29, 14 at 72, and 13 at 168 (one BA moves from $p \approx 0.025$ to $p \approx 0.072$). In the Western Interconnect, the significant ERA5-Land win count remains at 8 across all three bandwidths, with 2 significant NARR wins and 5 non-significant comparisons unchanged. The overall ranking is not sensitive to the HAC bandwidth choice.
+
+\subsection{Sensitivity to model specification}
+
+To check whether the dataset ranking is sensitive to the spline specification, I compare results under the primary fixed-df specification versus the BA-specific optimal splines from \citet{ROBERTS2022104940}.
+
+Of the 15 Eastern BAs, 14 show the same sign of the ERA5-NARR $R^2$ difference under both specifications. In the West, 13 of 15 show the same sign. The few reversals involve BAs where the ERA5-NARR difference is small in magnitude under both specifications. Under the optimal splines, I also compute the marginal weather contribution as $(R^2_{\text{weather, adj}} - R^2_{\text{baseline, adj}}) / (1 - R^2_{\text{baseline, adj}})$, the fraction of the baseline model's remaining adjusted $R^2$ gap closed by adding weather variables. ERA5-Land closes 71.4\% on average in the East, compared to 68.1\% for NARR and 64.3\% for MERRA2; in the West, 48.8\%, 47.9\%, and 41.7\%.
+
+I also test robustness by varying spline degrees of freedom from 4 to 8 for both the hour-of-day and hour-of-year splines (25 combinations) for a representative Eastern BA. The ERA5-NARR $R^2$ difference is positive in 20 of the 25 combinations, with a range of $-0.001$ to $+0.004$. The 5 negative cases all occur at hour-of-day $\text{df} = 4$, a specification too restrictive to capture the full diurnal demand pattern. For $\text{df} \geq 5$, the ERA5-Land advantage is positive in all 20 cases. Figure~\ref{fig:spline_robustness} displays the full grid of results.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{output/figures/fig_spline_robustness.pdf}
+\caption{ERA5-Land minus NARR in-sample adjusted $R^2$ difference for a representative Eastern BA across 25 spline degree-of-freedom combinations. Green (positive) indicates ERA5-Land advantage; red (negative) indicates NARR advantage.}
+\label{fig:spline_robustness}
+\end{figure}
+
+\subsection{Seasonal and extreme temperature performance}
+
+Electricity demand modeling is most challenging during extreme weather, when heating or cooling loads are highest. I decompose the held-out results by season and by temperature regime.
+
+ERA5-Land has lower held-out RMSE than NARR in all four seasons in the Eastern Interconnect, with the advantage most widespread in summer (14 of 15 BAs) and smallest in winter (11 of 15). In the West, ERA5-Land has lower average RMSE in all four seasons, but the number of BAs where ERA5-Land wins varies: 12 of 15 in summer, 10 in winter and spring, and only 7 in fall. The Western fall result in particular shows that the ERA5-Land advantage is not uniform across all BAs and seasons. Figure~\ref{fig:seasonal_heatmap} displays the BA-level RMSE differences across seasons.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{output/figures/fig_seasonal_heatmap.pdf}
+\caption{ERA5-Land minus NARR held-out log-demand RMSE by balancing authority and season, Eastern and Western Interconnects (ERCOT excluded as a single BA). Blue (negative) indicates ERA5-Land has lower RMSE; red (positive) indicates NARR has lower RMSE.}
+\label{fig:seasonal_heatmap}
+\end{figure}
+
+For extreme temperature analysis, I divide observations into three regimes using ERA5-Land temperature as the common reference: cold ($< 0^\circ$C), mild ($0$--$30^\circ$C), and hot ($> 30^\circ$C). Using the same ERA5-Land temperature to define regimes for all three datasets ensures that every product is evaluated on exactly the same set of hours. Figure~\ref{fig:extreme_temp} shows the held-out RMSE by regime.
+
+In the Eastern Interconnect, ERA5-Land's held-out log-demand RMSE advantage over NARR is largest during cold periods (RMSE difference $-0.008$, based on the 12 of 15 BAs with sufficient cold hours) and roughly equal during mild and hot periods ($-0.004$ each, all 15 BAs). In the Western Interconnect, the advantage is most pronounced during extreme heat (RMSE difference $-0.004$, all 15 BAs); cold-regime means use 14 of 15 BAs. The number of hours per BA varies substantially across regimes: Eastern cold hours range from 0 to 4,710, hot hours from 140 to 1,601; Western cold hours from 0 to 8,659, hot hours from 159 to 5,930. BAs with 10 or fewer regime hours are excluded. Raising the minimum to 100 or 200 hours does not change the sign of any regime difference. The headline comparisons---East cold and West hot---are stable in magnitude ($\pm 0.001$). East hot and West cold differences grow somewhat at the 200-hour threshold (from $-0.004$ to $-0.005$ and from $-0.001$ to $-0.002$, respectively) as BAs with fewer extreme hours drop out.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig_extreme_temp_rmse.pdf}
+\caption{Average held-out RMSE by temperature regime (cold $< 0^\circ$C, mild $0$--$30^\circ$C, hot $> 30^\circ$C) for the Eastern and Western Interconnects. Temperature regimes are defined using ERA5-Land temperature for all datasets. RMSE is based on leave-one-year-out held-out predictions.}
+\label{fig:extreme_temp}
+\end{figure}
+
+Using a finer decomposition (top and bottom 5\% of the ERA5-Land temperature distribution), ERA5-Land shows the largest held-out RMSE advantage over NARR at the cold extreme in the East ($-0.009$) and at the hot extreme in the West ($-0.003$).
+
+\subsection{Output-grid coarsening sensitivity}
+
+The performance ranking ERA5-Land $>$ NARR $>$ MERRA2 is consistent with spatial resolution, but the products also differ in assimilation systems and land-surface models. To test whether additional spatial detail in the ERA5-Land output grid contributes to its advantage, I block-average the ERA5-Land temperature field from its 0.1$^\circ$ CDS delivery grid to 0.3$^\circ$ (3$\times$3 averaging, roughly comparable to NARR's $\sim$32~km nominal spacing) and to 0.5$^\circ$ (5$\times$5, roughly comparable to MERRA2's $\sim$50~km). I then re-run the demand modeling pipeline---population weighting, CDH/HDH computation, and leave-one-year-out cross-validation---on the coarsened grids. Because CDH and HDH involve the nonlinear max operator, they are computed at the coarsened grid rather than coarsened after computation. This experiment tests the sensitivity of demand model fit to output-grid resolution; it does not rerun ERA5-Land's land-surface model at a coarser native grid, so fine-scale topographic and lapse-rate information embedded in the original temperature values is preserved. The coarsened regular latitude--longitude grids also differ in geometry from NARR's Lambert conformal projection and MERRA2's 0.5$^\circ \times$ 0.625$^\circ$ grid, so the comparison is approximate. To ensure a controlled contrast, all three ERA5-Land arms (0.1$^\circ$, 0.3$^\circ$, 0.5$^\circ$) are processed from the same downloaded source through the same extraction, population-weighting, and cross-validation code.
+
+Table~\ref{tab:coarsening} reports the results. Block-averaging ERA5-Land to 0.3$^\circ$ has virtually no effect on model performance: the average held-out $R^2$ changes by less than 0.001 in every interconnect. In the East, the coarsened ERA5-Land still outperforms native NARR in all 15 BAs. In the West, the coarsened version wins 10 of 15 BAs, compared to 9 of 15 for native ERA5-Land (fold-averaged $R^2$; the DM squared-error comparison yields 10 of 15 for native ERA5-Land, because the two metrics can produce different BA-level rankings). Coarsening to 0.5$^\circ$ similarly preserves nearly all of ERA5-Land's advantage: the coarsened product still outperforms MERRA2 in all 31 BAs.
+
+\input{output/tables/table_coarsening_summary.tex}
+
+The coarsening effects are small on regional average relative to the cross-product gaps. At 0.3$^\circ$, the regional mean $R^2$ change is below 0.001 in all three regions (East $-0.0002$, West $+0.0003$, ERCOT $+0.0001$). At 0.5$^\circ$, the East and ERCOT effects remain negligible ($-0.0001$ and $+0.0003$), while the West declines by $+0.0012$---still small compared to the ERA5-Land vs.\ NARR gaps of 0.011 (East), 0.005 (West), and 0.020 (ERCOT). BA-level coarsening effects vary: the Western 0.5$^\circ$ native-minus-coarsened $R^2$ differences range from $-0.001$ to $+0.005$ across the 15 BAs (Table~\ref{tab:coarsening}). Most of the cross-product performance gap therefore persists on regional average after output-grid degradation. The source of the remaining gap---whether assimilation algorithms, land-surface schemes, observational inputs, or their interactions---is not identified by this experiment.
+
+\subsection{Model-implied temperature sensitivity}
+\label{sec:perturbation}
+
+The preceding analysis establishes that reanalysis choice affects retrospective model fit. Does it also change the model's implied demand response to warming? To test this, I add $+1^\circ$C and $+2^\circ$C to each product's grid-cell temperatures, recompute CDH and HDH at every cell using the same nonlinear threshold as the original pipeline, and population-weight to the BA level with the same cells and weights used for the unperturbed baseline. For MERRA2 and NARR, the saved cell-level temperatures and weights of the original pipeline are used, and the unperturbed reconstruction reproduces the BA degree hours of the main analysis to machine precision. For ERA5-Land, the population weights are rebuilt on the monthly NetCDF grid (as in the coarsening experiment), and the unperturbed reconstruction reproduces the original BA degree hours for all 31 BAs and all hours, with a mean absolute error below 0.0007 degree-hours in each region and a maximum error below 0.021. The perturbed-minus-baseline change in degree hours, computed on the same grid, is added to the BA degree hours on which each Weather Model is fitted, and demand is predicted with the fitted model held fixed. Reported responses are ratios of mean exponentiated predictions over identical hours, so a constant retransformation factor cancels; seasons use local months, and peak hours are the top 1\% of observed demand per BA, held fixed across products. This is a model-implied sensitivity exercise, not a climate forecast: it measures how the fitted temperature-demand relationship translates a common perturbation into predicted demand changes. To gauge stability, I refit each model on each leave-one-year-out training sample and recompute the responses, and I report paired cross-product differences across BAs.
+
+Table~\ref{tab:perturbation} reports the results averaged across BAs within each interconnect, together with the change in each region's summed predicted summer demand. The direction of the perturbation effect is consistent across products: warming increases summer and peak demand and decreases winter demand on regional average, though not in every individual BA. The magnitudes differ across products: at $+1^\circ$C, the cross-product spread in the regional-average summer response is 0.38 percentage points in the East ($+4.20\%$ for ERA5-Land versus $+3.82\%$ for NARR and $+3.92\%$ for MERRA2), 0.43 in the West ($+1.90\%$, $+2.05\%$, and $+1.62\%$), and 0.51 in ERCOT ($+3.80\%$, $+3.29\%$, and $+3.43\%$), roughly doubling at $+2^\circ$C. ERA5-Land implies the largest summer response in the East and ERCOT, whereas in the West NARR implies a larger response than ERA5-Land. Peak-hour responses show the same product ordering with similar spreads, and winter responses differ across products by 0.1--0.2 percentage points. Figure~\ref{fig:perturbation} shows the BA-level variation.
+
+\input{output/tables/table_perturbation.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{output/figures/fig_perturbation_sensitivity.pdf}
+\caption{Model-implied demand change under a $+1^\circ$C perturbation of grid-cell temperatures, by BA. Top: summer (June--August); bottom: peak hours (top 1\% of observed demand, common across products). Within each interconnect, BAs are ordered by the cross-product spread of their summer response.}
+\label{fig:perturbation}
+\end{figure}
+
+The exercise confirms that the choice of reanalysis input is associated with different model-implied temperature sensitivities, not only different retrospective fit. Both weather terms of the model enter each response: warming raises CDH and lowers HDH, and because the population weights sum to one, a $+1^\circ$C shift changes them by $\Delta\text{CDH} - \Delta\text{HDH} = 1$ degree-hour in every hour. Appendix Table~\ref{tab:perturbation_decomposition} splits each summer response into the parts due to the two terms. The mean summer CDH increment is similar across products within a region---0.93--0.95 degree-hours per hour in the East, 0.74--0.77 in the West, and 1.00 in ERCOT---and the accompanying HDH decrease lowers the summer response by about 0.2 percentage points in the West (roughly a tenth of the CDH part), by 0.04--0.06 in the East, and negligibly in ERCOT. Because these HDH parts differ across products by at most 0.02 percentage points, the cross-product differences in the summer response come almost entirely from the CDH term, and within it mainly from the fitted coefficients: the summer CDH increments differ across products by about 2\% in the East, 5\% in the West, and 0.1\% in ERCOT, whereas the mean fitted CDH coefficients differ by up to 8\%, 20\%, and 15\%. Measured on the same units, ERA5-Land's CDH coefficient exceeds NARR's in 14 of 15 Eastern BAs and in ERCOT, whereas NARR's exceeds ERA5-Land's in 13 of 15 Western BAs, which is why the ordering differs between regions. This comparison cannot attribute the coefficient differences to any particular product characteristic such as grid resolution: the products differ in their temperature fields and modeling systems, not only in grid spacing, and only a within-product test would isolate resolution. Appendix Table~\ref{tab:perturbation_stability} reports the cross-BA variation and year-refit stability of the differences: the paired ERA5-Land--NARR difference in the summer response is $+0.38$ percentage points (descriptive standard error across BAs 0.05) in the East and $-0.15$ (0.07) in the West, the ERA5-Land--MERRA2 difference is $+0.28$ in both regions (0.05 and 0.03), and every regional difference keeps its sign across the three leave-one-year-out refits. These standard errors describe variation across BAs; they do not account for model-estimation uncertainty or for dependence across BAs that share weather conditions. The exercise does not establish which product's warming response is closer to truth---it shows that input choice matters for the resulting sensitivity estimate. For climate-impact projections built on reanalysis-trained demand models, the results suggest that researchers should report sensitivity to the input dataset, not only to the climate scenario.
+
+% ============================================================
+% 5. DISCUSSION
+% ============================================================
+\section{Discussion}
+
+The main finding is that the ranking of model performance---ERA5-Land $>$ NARR $>$ MERRA2---is consistent with the spatial resolution of the datasets: 9~km, 32~km, and 50~km, respectively. This pattern holds across both interconnects, in-sample and held-out, for weather and climate models, and across seasons. Notably, spline-interpolated 3-hourly NARR generally outperforms hourly MERRA2, though the products differ in many dimensions beyond temporal resolution. The output-grid coarsening sensitivity test shows that the regional mean native-minus-coarsened $R^2$ difference ranges from $-0.0002$ (East at 0.3$^\circ$; a slight improvement) to $+0.0012$ (West at 0.5$^\circ$; a decline), while most of the cross-product gap persists. This suggests that the additional spatial detail in ERA5-Land's output grid is not the main source of its advantage at the balancing-authority scale, though the experiment does not identify which upstream product differences are responsible.
+
+The results in the Western Interconnect are less clear-cut than in the East. Five Western BAs show NARR outperforming ERA5-Land in the weather model (two significantly so by DM test). The Western Interconnect is characterized by mountains, plateaus, valleys, and lowlands that can cause large weather variation within consolidated regions. In such terrain, the advantage of finer grid resolution may be partially offset by the difficulty of representing complex orography in any reanalysis model, or by the aggregation to large balancing authority regions that smooths out local variation. This terrain explanation is plausible but untested; a formal analysis relating BA-level performance differences to elevation variance or BA size would be needed to confirm it.
+
+Beyond spatial resolution, the three products differ in their underlying modeling systems. ERA5-Land does not directly assimilate observations; instead, it inherits atmospheric forcing from ERA5 \citep{m19}. The three parent systems---ECMWF's IFS for ERA5, NCEP's Eta model for NARR, and NASA's GEOS-5 for MERRA2---differ in assimilation algorithms, land-surface schemes, and observation inputs. These design differences provide plausible mechanisms for the performance ranking beyond grid spacing. The coarsening sensitivity test is consistent with such mechanisms playing a role, but it cannot rank or isolate their individual contributions.
+
+The model-implied perturbation exercise shows that dataset choice is associated with different predicted demand responses to warming. Under a common $+1^\circ$C perturbation, the three products' fitted models produce regional-average summer demand responses that differ by 0.4--0.5 percentage points, roughly a tenth to a quarter of the response itself. Because the degree-hour increments generated by the warming are similar across products and the offsetting heating-term parts nearly identical, the differences mainly reflect the fitted CDH coefficients: ERA5-Land implies the largest summer response in the East and ERCOT, and NARR in the West. The differences are stable across leave-one-year-out refits, but the comparison does not identify which product's warming response is more accurate, nor which product characteristic drives the coefficient differences. For climate-impact projections built on reanalysis-trained demand models \citep{aa11}, this result argues for reporting sensitivity to the choice of reanalysis input alongside sensitivity to the climate scenario itself.
+
+Several caveats apply. First, this study compares reanalysis datasets only through the lens of a specific demand model. The ranking could differ for other applications. Second, the comparison uses population-weighted temperature aggregated to balancing authority regions, which smooths spatial detail. The advantage of ERA5-Land's 9~km resolution might be larger for analyses at finer spatial scales, such as individual substations or distribution feeders. Third, the comparison is limited to the continental US for 2016--2018. Different regions or time periods could yield different results. Finally, I compare only air temperature; other weather variables (wind speed, humidity, solar radiation) could produce different rankings.
+
+Based on these findings, I offer the following practical recommendations. For retrospective US electricity demand modeling using population-weighted temperature, ERA5-Land is the preferred dataset. For climate-impact projections that use reanalysis-trained demand models, researchers should test sensitivity to the choice of reanalysis input. For other energy applications (wind, solar, precipitation), the dataset ranking may differ, and analogous comparisons are warranted.
+
+% ============================================================
+% 6. CONCLUSION
+% ============================================================
+\section{Conclusion}
+
+This paper compares three reanalysis weather datasets---ERA5-Land, NARR, and MERRA2---for modeling hourly electricity demand in the continental United States. Using the demand model from \citet{ROBERTS2022104940} applied to 31 balancing authority regions over 2016--2018, I find that ERA5-Land produces the best retrospective model fit overall, with a ranking consistent with the spatial resolution of the products. The ranking is robust across in-sample and held-out evaluation and statistically significant by Diebold-Mariano tests in the majority of regions. On average, the advantage holds across seasons and temperature extremes, with some BA-level exceptions in the West. An output-grid coarsening test shows that block-averaging ERA5-Land to roughly NARR's or MERRA2's grid spacing has little effect on regional average held-out fit (though BA-level effects vary), suggesting that the additional spatial detail in the output grid is not the main source of the cross-product differences at this spatial scale. A model-implied perturbation exercise shows that the choice of reanalysis input is associated with different predicted demand responses to warming: under a common $+1^\circ$C perturbation, the three products' regional-average summer demand responses differ by 0.4--0.5 percentage points, with ERA5-Land implying the largest response in the East and ERCOT and NARR in the West, and the differences are stable across leave-one-year-out refits. For similar retrospective load-modeling applications using population-weighted temperature in the US, the results suggest that researchers should prefer ERA5-Land when available. For climate-impact projections built on reanalysis-trained demand models, the results argue for reporting sensitivity to the input dataset alongside sensitivity to the climate scenario. Future work could extend the comparison to more recent years, additional weather variables, and evaluate whether the product ranking changes with operational weather forecasts rather than retrospective reanalysis.
+
+
+\section*{Code and data availability}
+All R analysis scripts (numbered 00--11), a master script that runs them in order, the archived preprocessing scripts, and the \LaTeX{} source of this paper are available at \url{https://github.com/USERNAME/REPOSITORY}. The BA-level demand-weather inputs, from which all tables and figures except the coarsening and perturbation results can be regenerated, are archived on Zenodo together with the consolidated BA polygons and the population grid (\url{https://doi.org/10.5281/zenodo.XXXXXXX}); the repository's README documents the data layout, the environment variables, and the run order. ERA5-Land data is available from the Copernicus Climate Data Store (\url{https://cds.climate.copernicus.eu}); the monthly files used by the coarsening and perturbation analyses are re-downloaded by the included Python script. NARR data is available from NOAA's Physical Sciences Laboratory and MERRA2 data from NASA's Goddard Earth Sciences Data and Information Services Center. Hourly electricity demand is from the EIA Form 930 (\url{https://www.eia.gov/electricity/gridmonitor/}) as screened and imputed by \citet{ruggles20} (\url{https://doi.org/10.5281/zenodo.3690240}). Population data is from the NASA SEDAC U.S.\ Census Grids (2010). The preprocessing scripts that built the BA-level inputs from these sources are archived as run: they document each step but contain the file paths of the original machines and need adaptation to rerun, and the scripts that downloaded the original daily ERA5-Land and MERRA2 files were not preserved. BA degree hours rebuilt from the re-downloaded ERA5-Land files reproduce the archived inputs (Section~\ref{sec:perturbation}). The cell-level NARR and MERRA2 temperature files used only by the perturbation analysis (about 5~GB; SHA-256 checksums in the repository) are available from the author.
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\bibliographystyle{apalike}
+\bibliography{references}
+
+
+% ============================================================
+% APPENDIX
+% ============================================================
+\clearpage
+\appendix
+\section{Balancing Authority Regions}
+
+\input{output/tables/table_ba_east.tex}
+\input{output/tables/table_ba_west.tex}
+
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{output/figures/fig_ba_map_ids.pdf}
+\caption{Consolidated balancing authority regions for the Eastern (left) and Western (right) Interconnects. Numbers correspond to the sf\_id identifiers in Tables~\ref{tab:ba_east} and \ref{tab:ba_west}.}
+\label{fig:ba_map}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{output/figures/fig_ba_map_best_dataset.pdf}
+\caption{Best-performing reanalysis dataset (Weather Model, in-sample adjusted $R^2$) by balancing authority.}
+\label{fig:ba_best}
+\end{figure}
+
+% Place Appendix A's maps before Appendix B and start B on a new page
+\clearpage
+\section{Additional Figures and Tables}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig4_r2_climate_model.pdf}
+\caption{In-sample adjusted $R^2$ for the Climate Model by balancing authority, Eastern and Western Interconnects.}
+\label{fig:r2_climate}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{output/figures/fig_taylor_diagram.pdf}
+\caption{Taylor diagram comparing NARR and MERRA2 temperature against ERA5-Land as a plotting reference (marked with $\ast$), not observed truth. Position reflects correlation (angle from horizontal) and standard deviation ratio (distance from origin) relative to ERA5-Land for each balancing authority.}
+\label{fig:taylor}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{output/figures/fig_temp_correlation.pdf}
+\caption{Pairwise temperature correlation between reanalysis datasets by balancing authority.}
+\label{fig:temp_corr}
+\end{figure}
+
+\input{output/tables/table2_r2_east_climate.tex}
+\input{output/tables/table2_r2_west_climate.tex}
+\input{output/tables/table4_seasonal_rmse.tex}
+\input{output/tables/table_perturbation_decomposition.tex}
+\input{output/tables/table_perturbation_stability.tex}
+
+\end{document}

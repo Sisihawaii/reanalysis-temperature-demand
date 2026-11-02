@@ -1,0 +1,146 @@
+# 01_load_data.R
+# Load all demand-weather datasets, rescale the ERA5-Land population weights to
+# sum to one, and perform basic validation
+# Prerequisites: Run 00_setup.R first
+# ============================================================
+
+# Locate code/ whether this file is source()d or run with Rscript (any working directory)
+CODE_DIR <- local({
+  d <- NULL
+  for (fr in rev(sys.frames())) {
+    if (exists("ofile", envir = fr, inherits = FALSE)) { d <- dirname(get("ofile", envir = fr)); break }
+  }
+  if (is.null(d) && Sys.getenv("CH3_ROOT") != "") d <- file.path(Sys.getenv("CH3_ROOT"), "code")
+  if (is.null(d)) {
+    f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+    if (length(f)) d <- dirname(f[1])
+  }
+  if (is.null(d)) "code" else d
+})
+source(file.path(CODE_DIR, "00_setup.R"))
+source(file.path(CODE_DIR, "functions.R"))
+
+cat("Loading all demand-weather datasets...\n")
+
+# --- Load East Interconnect (15 BAs) ---
+DWe_era5   <- data.table(readRDS(DATA_PATHS$era5_east))
+DWe_narr   <- data.table(readRDS(DATA_PATHS$narr_east))
+DWe_merra2 <- data.table(readRDS(DATA_PATHS$merra2_east))
+
+# --- Load West Interconnect (15 BAs) ---
+DWw_era5   <- data.table(readRDS(DATA_PATHS$era5_west))
+DWw_narr   <- data.table(readRDS(DATA_PATHS$narr_west))
+DWw_merra2 <- data.table(readRDS(DATA_PATHS$merra2_west))
+
+# --- Load ERCOT ---
+DWer_era5   <- data.table(readRDS(DATA_PATHS$ercot_era5))
+DWer_narr   <- data.table(readRDS(DATA_PATHS$ercot_narr))
+DWer_merra2 <- data.table(readRDS(DATA_PATHS$ercot_merra2))
+
+# --- ERA5-Land population weights: rescale to sum to one ---
+# ERA5-Land is a land-only product. The original preprocessing dropped grid cells
+# without an ERA5-Land value (open water) but did not rescale the remaining
+# population weights, so each archived ERA5-Land series (temp, CDH, HDH and the
+# climate terms) equals m times the population-weighted mean over the cells with
+# data, where m, the retained weight mass, is constant within a BA. Because
+# cdh_18 - hdh_18 = temp - 18 m in every hour, m is recovered exactly from the
+# archived columns; dividing by it restores weights that sum to one. NARR and
+# MERRA2 cover every cell (m = 1). Demand-model fits are unchanged by this
+# rescaling (the weather terms enter linearly); temperature levels and fitted
+# coefficients become comparable across products.
+WEIGHTED_COLS <- c("temp", "hdh_18", "cdh_18", "climH", "climC")
+RAW <- list(east  = list(era5 = DWe_era5,  narr = DWe_narr,  merra2 = DWe_merra2),
+            west  = list(era5 = DWw_era5,  narr = DWw_narr,  merra2 = DWw_merra2),
+            ercot = list(era5 = DWer_era5, narr = DWer_narr, merra2 = DWer_merra2))
+mass <- rbindlist(lapply(names(RAW), function(reg) rbindlist(lapply(names(RAW[[reg]]), function(ds)
+  RAW[[reg]][[ds]][, .(region = reg, dataset = ds,
+                       m = mean((temp - cdh_18 + hdh_18) / 18, na.rm = TRUE),
+                       m_range = diff(range((temp - cdh_18 + hdh_18) / 18, na.rm = TRUE))),
+                   by = sf_id]))))
+stopifnot(all(mass$m_range < 1e-9), all(mass$m > 0.9 & mass$m < 1 + 1e-9),
+          all(abs(mass[dataset != "era5", m] - 1) < 1e-9))
+rm(RAW)
+
+rescale_era5 <- function(dt, reg) {
+  dt <- copy(dt)
+  dt[mass[region == reg & dataset == "era5"], on = "sf_id", m_w := i.m]
+  for (col in intersect(WEIGHTED_COLS, names(dt))) set(dt, j = col, value = dt[[col]] / dt$m_w)
+  dt[, m_w := NULL][]
+}
+DWe_era5  <- rescale_era5(DWe_era5,  "east")
+DWw_era5  <- rescale_era5(DWw_era5,  "west")
+DWer_era5 <- rescale_era5(DWer_era5, "ercot")
+fwrite(mass[dataset == "era5", .(region, BA = as.integer(sf_id), m)],
+       file.path(TABLE_DIR, "era5land_weight_mass.csv"))
+cat(sprintf("ERA5-Land weights rescaled to sum to one (retained mass m = %.4f-%.4f, mean %.4f; NARR/MERRA2 m = 1)\n",
+            min(mass[dataset == "era5", m]), max(mass[dataset == "era5", m]), mean(mass[dataset == "era5", m])))
+
+# --- Basic data validation ---
+cat("\n=== Data Dimensions ===\n")
+datasets <- list(
+  "East ERA5"   = DWe_era5,   "East NARR"   = DWe_narr,   "East MERRA2" = DWe_merra2,
+  "West ERA5"   = DWw_era5,   "West NARR"   = DWw_narr,   "West MERRA2" = DWw_merra2,
+  "ERCOT ERA5"  = DWer_era5,  "ERCOT NARR"  = DWer_narr,  "ERCOT MERRA2"= DWer_merra2
+)
+
+for (nm in names(datasets)) {
+  dt <- datasets[[nm]]
+  cat(sprintf("  %-15s: %d rows x %d cols | BAs: %s | Years: %s\n",
+              nm, nrow(dt), ncol(dt),
+              paste(sort(unique(dt$sf_id)), collapse=","),
+              paste(sort(unique(dt$year)), collapse=",")))
+}
+
+# Check that key columns exist in all datasets
+required_cols <- c("sf_id", "demand", "trend1", "hour", "yhour",
+                   "weekdaynum", "year", "month", "cdh_18", "hdh_18")
+cat("\n=== Column availability ===\n")
+for (nm in names(datasets)) {
+  dt <- datasets[[nm]]
+  missing <- setdiff(required_cols, names(dt))
+  if (length(missing) > 0) {
+    cat(sprintf("  %-15s: MISSING columns: %s\n", nm, paste(missing, collapse=", ")))
+  } else {
+    cat(sprintf("  %-15s: All required columns present\n", nm))
+  }
+  # Check for climate columns
+  has_clim <- all(c("climH", "climC") %in% names(dt))
+  cat(sprintf("  %-15s: Climate variables (climH, climC): %s\n", nm, ifelse(has_clim, "YES", "NO")))
+}
+
+# Check for NAs in key columns
+cat("\n=== Missing values in demand column ===\n")
+for (nm in names(datasets)) {
+  dt <- datasets[[nm]]
+  na_count <- sum(is.na(dt$demand))
+  cat(sprintf("  %-15s: %d NAs in demand (%.2f%%)\n",
+              nm, na_count, 100 * na_count / nrow(dt)))
+}
+
+# Summary of temperature variables across datasets
+cat("\n=== Temperature variable summary (CDH_18) ===\n")
+for (nm in names(datasets)) {
+  dt <- datasets[[nm]]
+  cat(sprintf("  %-15s: mean=%.2f  sd=%.2f  max=%.2f\n",
+              nm, mean(dt$cdh_18, na.rm=T), sd(dt$cdh_18, na.rm=T), max(dt$cdh_18, na.rm=T)))
+}
+
+cat("\n=== Temperature variable summary (HDH_18) ===\n")
+for (nm in names(datasets)) {
+  dt <- datasets[[nm]]
+  cat(sprintf("  %-15s: mean=%.2f  sd=%.2f  max=%.2f\n",
+              nm, mean(dt$hdh_18, na.rm=T), sd(dt$hdh_18, na.rm=T), max(dt$hdh_18, na.rm=T)))
+}
+
+# Store all datasets in a named list for easy access
+ALL_DATA <- list(
+  east = list(era5 = DWe_era5, narr = DWe_narr, merra2 = DWe_merra2),
+  west = list(era5 = DWw_era5, narr = DWw_narr, merra2 = DWw_merra2),
+  ercot = list(era5 = DWer_era5, narr = DWer_narr, merra2 = DWer_merra2)
+)
+
+# Save consolidated data list for downstream scripts
+saveRDS(ALL_DATA, file.path(OUT_DIR, "all_data.RDS"))
+
+cat("\nData loading complete. ALL_DATA object saved to output/all_data.RDS\n")
+cat("Use ALL_DATA$east$era5, ALL_DATA$west$narr, etc. to access datasets.\n")
