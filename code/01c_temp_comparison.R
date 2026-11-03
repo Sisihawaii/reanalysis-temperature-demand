@@ -34,11 +34,14 @@ ALL_DATA <- readRDS(file.path(OUT_DIR, "all_data_aligned.RDS"))
 cat("\n=== Temperature Summary Statistics ===\n")
 
 temp_stats <- list()
+REGIONS  <- c("east", "west", "ercot")
+BA_IDS   <- lapply(setNames(REGIONS, REGIONS), function(reg) sort(unique(ALL_DATA[[reg]]$era5$sf_id)))
+REG_LABEL <- c(east = "East", west = "West", ercot = "ERCOT")
 
-for (reg in c("east", "west")) {
+for (reg in REGIONS) {
   for (ds in c("era5", "narr", "merra2")) {
     dt <- ALL_DATA[[reg]][[ds]]
-    for (i in 1:N_BA) {
+    for (i in BA_IDS[[reg]]) {
       ba_data <- dt[sf_id == i, ]
       temp_stats[[paste(reg, ds, i, sep = "_")]] <- data.frame(
         BA = i, region = reg, dataset = ds,
@@ -74,8 +77,8 @@ cat("\n=== Pairwise Temperature Correlations ===\n")
 
 corr_results <- list()
 
-for (reg in c("east", "west")) {
-  for (i in 1:N_BA) {
+for (reg in REGIONS) {
+  for (i in BA_IDS[[reg]]) {
     era5_temp <- ALL_DATA[[reg]]$era5[sf_id == i, temp]
     narr_temp <- ALL_DATA[[reg]]$narr[sf_id == i, temp]
     merra2_temp <- ALL_DATA[[reg]]$merra2[sf_id == i, temp]
@@ -116,8 +119,8 @@ cat("\n=== Temperature Bias (Mean Differences) ===\n")
 
 bias_results <- list()
 
-for (reg in c("east", "west")) {
-  for (i in 1:N_BA) {
+for (reg in REGIONS) {
+  for (i in BA_IDS[[reg]]) {
     era5_temp <- ALL_DATA[[reg]]$era5[sf_id == i, temp]
     narr_temp <- ALL_DATA[[reg]]$narr[sf_id == i, temp]
     merra2_temp <- ALL_DATA[[reg]]$merra2[sf_id == i, temp]
@@ -158,8 +161,8 @@ cat("\n=== CDH and HDH Comparison ===\n")
 
 dd_results <- list()
 
-for (reg in c("east", "west")) {
-  for (i in 1:N_BA) {
+for (reg in REGIONS) {
+  for (i in BA_IDS[[reg]]) {
     era5_ba <- ALL_DATA[[reg]]$era5[sf_id == i, ]
     narr_ba <- ALL_DATA[[reg]]$narr[sf_id == i, ]
     merra2_ba <- ALL_DATA[[reg]]$merra2[sf_id == i, ]
@@ -191,15 +194,11 @@ print(dd_agg)
 # ============================================================
 cat("\nGenerating temperature comparison figures...\n")
 
-# --- Figure: Temperature density by dataset (all BAs pooled) ---
-temp_plot_data <- rbind(
-  ALL_DATA$east$era5[, .(temp, dataset = "ERA5-Land", region = "East")],
-  ALL_DATA$east$narr[, .(temp, dataset = "NARR", region = "East")],
-  ALL_DATA$east$merra2[, .(temp, dataset = "MERRA2", region = "East")],
-  ALL_DATA$west$era5[, .(temp, dataset = "ERA5-Land", region = "West")],
-  ALL_DATA$west$narr[, .(temp, dataset = "NARR", region = "West")],
-  ALL_DATA$west$merra2[, .(temp, dataset = "MERRA2", region = "West")]
-)
+# --- Figure: Temperature density by dataset (all BA-hours of each region pooled) ---
+DS_LABEL <- c(era5 = "ERA5-Land", narr = "NARR", merra2 = "MERRA2")
+temp_plot_data <- rbindlist(lapply(REGIONS, function(reg) rbindlist(lapply(names(DS_LABEL), function(ds)
+  ALL_DATA[[reg]][[ds]][, .(temp, dataset = DS_LABEL[[ds]], region = REG_LABEL[[reg]])]))))
+temp_plot_data[, region := factor(region, levels = REG_LABEL)]
 
 fig_temp <- ggplot(temp_plot_data, aes(x = temp, color = dataset)) +
   geom_density(linewidth = 0.7, alpha = 0.8) +
@@ -211,8 +210,8 @@ fig_temp <- ggplot(temp_plot_data, aes(x = temp, color = dataset)) +
   THEME_PUB +
   theme(legend.position = "bottom")
 
-ggsave(file.path(FIG_DIR, "fig_temp_density.pdf"), fig_temp,
-       width = 10, height = 5, units = "in")
+save_fig(file.path(FIG_DIR, "fig_temp_density.pdf"), fig_temp,
+       width = 12, height = 4.5, units = "in")
 cat("  Saved fig_temp_density.pdf\n")
 
 # --- Figure: Temperature scatter (ERA5 vs NARR, ERA5 vs MERRA2) for one BA ---
@@ -245,7 +244,7 @@ p_scatter2 <- ggplot(scatter_data, aes(x = ERA5, y = MERRA2)) +
   THEME_PUB
 
 fig_scatter <- p_scatter1 + p_scatter2
-ggsave(file.path(FIG_DIR, "fig_temp_scatter_ba1.pdf"), fig_scatter,
+save_fig(file.path(FIG_DIR, "fig_temp_scatter_ba1.pdf"), fig_scatter,
        width = 10, height = 5, units = "in")
 cat("  Saved fig_temp_scatter_ba1.pdf\n")
 
@@ -255,21 +254,22 @@ corr_long <- melt(corr_df, id.vars = c("BA", "region"),
                   variable.name = "pair", value.name = "correlation")
 corr_long$pair <- gsub("cor_", "", corr_long$pair)
 corr_long$pair <- gsub("_", " vs ", corr_long$pair)
-corr_long$pair <- gsub("era5", "ERA5", corr_long$pair)
+corr_long$pair <- gsub("era5", "ERA5-Land", corr_long$pair)
 corr_long$pair <- gsub("narr", "NARR", corr_long$pair)
 corr_long$pair <- gsub("merra2", "MERRA2", corr_long$pair)
+corr_long[, region := factor(REG_LABEL[region], levels = REG_LABEL)]
 
 fig_corr <- ggplot(corr_long, aes(x = as.factor(BA), y = pair, fill = correlation)) +
   geom_tile(color = "white") +
   geom_text(aes(label = sprintf("%.3f", correlation)), size = 2.5) +
-  facet_wrap(~toupper(region)) +
+  facet_grid(~region, scales = "free_x", space = "free_x") +
   scale_fill_gradient(low = "#FFFFCC", high = "#006837",
                       limits = c(min(corr_long$correlation), 1)) +
   labs(x = "BA", y = "", fill = "Correlation") +
   THEME_PUB +
   theme(panel.grid = element_blank())
 
-ggsave(file.path(FIG_DIR, "fig_temp_correlation.pdf"), fig_corr,
+save_fig(file.path(FIG_DIR, "fig_temp_correlation.pdf"), fig_corr,
        width = 12, height = 4, units = "in")
 cat("  Saved fig_temp_correlation.pdf\n")
 
@@ -292,7 +292,7 @@ temp_summary$dataset <- case_when(
   temp_summary$dataset == "narr" ~ "NARR",
   temp_summary$dataset == "merra2" ~ "MERRA2"
 )
-temp_summary$region <- tools::toTitleCase(temp_summary$region)
+temp_summary$region <- REG_LABEL[temp_summary$region]
 setnames(temp_summary, c("region", "dataset"), c("Region", "Dataset"))
 
 # Print each column with the decimals it was rounded to

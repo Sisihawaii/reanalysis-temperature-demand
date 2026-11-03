@@ -185,6 +185,7 @@ cat(sprintf("  Total BA-level rows: %s\n", format(nrow(wdh.dt), big.mark = ","))
 cat("\n--- Step 3: Merging with demand ---\n")
 demand_e15 <- readRDS(DATA_PATHS$demand_east)
 demand_w15 <- readRDS(DATA_PATHS$demand_west)
+demand_w15 <- set_local_time(as.data.table(demand_w15), 1, "America/Denver")   # El Paso: Mountain time, as in 01_load_data.R
 
 build_DW <- function(demand_dt, wdh_dt, sf_label) {
   wdh_sub <- wdh_dt[sf == sf_label]

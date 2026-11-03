@@ -46,8 +46,8 @@ for f in files:
 
     if os.path.exists(outfile):
         size_mb = os.path.getsize(outfile) / 1e6
-        if size_mb > 1:
-            print(f"  SKIP {basename} (already coarsened)")
+        if size_mb > 1 and os.path.getmtime(outfile) >= os.path.getmtime(f):
+            print(f"  SKIP {basename} (already coarsened from this input)")
             continue
 
     print(f"  Coarsening {basename} ...", end=" ", flush=True)
@@ -108,7 +108,7 @@ for f in files:
 print(f"\nCoarsening complete. Files in: {out_dir}")
 
 # Print summary of resolution change
-sample = xr.open_dataset(os.path.join(out_dir, os.listdir(out_dir)[0]))
+sample = xr.open_dataset(sorted(glob.glob(os.path.join(out_dir, "*.nc")))[0])
 for d in sample.dims:
     if d in ("latitude", "lat"):
         lats = sample[d].values

@@ -31,39 +31,34 @@ ALL_DATA <- readRDS(file.path(OUT_DIR, "all_data_aligned.RDS"))
 # ============================================================
 # Robustness 1: Sensitivity to spline degrees of freedom
 # ============================================================
-cat("\n=== Robustness 1: Spline DF sensitivity ===\n")
+cat("\n=== Robustness 1: Spline DF sensitivity (all Eastern BAs) ===\n")
 
-# Test df = {4, 5, 6, 7, 8} for hour spline (fixing yhour_df)
-# Use BA1 in East IC as representative example
+# Weather Model with hour-of-day and hour-of-year spline df each in 4..8 (25 combinations),
+# for every Eastern BA: in-sample adjusted R2 of ERA5-Land and NARR
 df_range <- 4:8
-df_results <- list()
-
-for (hdf in df_range) {
-  for (ydf in df_range) {
-    formula_test <- as.formula(
-      paste0("log(demand) ~ trend1 + ns(hour, df = ", hdf,
-             ") * ns(yhour, df = ", ydf, ") * factor(weekdaynum) + cdh_18 + hdh_18")
-    )
-
-    r2_era5   <- summary(lm(formula_test, data = ALL_DATA$east$era5[sf_id == 1, ]))$adj.r.squared
-    r2_narr   <- summary(lm(formula_test, data = ALL_DATA$east$narr[sf_id == 1, ]))$adj.r.squared
-    r2_merra2 <- summary(lm(formula_test, data = ALL_DATA$east$merra2[sf_id == 1, ]))$adj.r.squared
-
-    df_results[[paste(hdf, ydf, sep = "_")]] <- data.frame(
-      hour_df = hdf, yhour_df = ydf,
-      era5 = r2_era5, narr = r2_narr, merra2 = r2_merra2,
-      diff_era5_narr = r2_era5 - r2_narr,
-      diff_merra2_narr = r2_merra2 - r2_narr,
-      stringsAsFactors = FALSE
-    )
-  }
+grid <- CJ(BA = 1:N_BA, hour_df = df_range, yhour_df = df_range)
+fit_adj_r2 <- function(dt, hdf, ydf) {
+  f <- as.formula(paste0("log(demand) ~ trend1 + ns(hour, df = ", hdf, ") * ns(yhour, df = ", ydf,
+                         ") * factor(weekdaynum) + cdh_18 + hdh_18"))
+  summary(lm(f, data = dt))$adj.r.squared
 }
+df_df <- rbindlist(parallel::mclapply(seq_len(nrow(grid)), function(k) {
+  setDTthreads(1)
+  g <- grid[k]
+  data.table(g, era5 = fit_adj_r2(ALL_DATA$east$era5[sf_id == g$BA], g$hour_df, g$yhour_df),
+                narr = fit_adj_r2(ALL_DATA$east$narr[sf_id == g$BA], g$hour_df, g$yhour_df))
+}, mc.cores = max(1, parallel::detectCores() - 2)))
+stopifnot(nrow(df_df) == nrow(grid))
+df_df[, diff_era5_narr := era5 - narr]
+setorder(df_df, BA, hour_df, yhour_df)
 
-df_df <- do.call(rbind, df_results)
-cat("  R² difference (ERA5 - NARR) across spline DF combinations:\n")
-cat(sprintf("  Range: [%.5f, %.5f]\n", min(df_df$diff_era5_narr), max(df_df$diff_era5_narr)))
-cat(sprintf("  Mean:  %.5f (all positive = ERA5 consistently better)\n",
-            mean(df_df$diff_era5_narr)))
+cat(sprintf("  ERA5-Land - NARR adjusted R2 > 0 in %d of %d BA x df combinations (range %.5f to %.5f)\n",
+            sum(df_df$diff_era5_narr > 0), nrow(df_df), min(df_df$diff_era5_narr), max(df_df$diff_era5_narr)))
+cat("  By df combination (number of the 15 BAs with ERA5-Land ahead, mean difference):\n")
+print(df_df[, .(n_positive = sum(diff_era5_narr > 0), mean_diff = round(mean(diff_era5_narr), 5)),
+            by = .(hour_df, yhour_df)])
+cat("  By BA (number of the 25 combinations with ERA5-Land ahead):\n")
+print(df_df[, .(n_positive = sum(diff_era5_narr > 0), min_diff = round(min(diff_era5_narr), 5)), by = BA])
 
 fwrite(df_df, file.path(TABLE_DIR, "robustness_spline_df.csv"))
 
@@ -72,6 +67,8 @@ fwrite(df_df, file.path(TABLE_DIR, "robustness_spline_df.csv"))
 # ============================================================
 cat("\n=== Robustness 2: Peak vs off-peak hours ===\n")
 
+# In-sample check, not reported in the paper (the paper's peak-hour results are held-out
+# subsamples in 08b and the perturbation responses in 11).
 # Define peak hours (typically 11am-8pm) and off-peak
 peak_hours <- 11:20
 offpeak_hours <- c(0:10, 21:23)
@@ -138,38 +135,12 @@ if (all(c("rmse_peak_era5", "rmse_peak_narr") %in% names(peak_wide))) {
 
 fwrite(peak_df, file.path(TABLE_DIR, "robustness_peak_offpeak.csv"))
 
-# ============================================================
-# Robustness 3: RMSE comparison across all BAs
-# ============================================================
-cat("\n=== Robustness 3: RMSE comparison (vs R²) ===\n")
-
-insample <- readRDS(file.path(OUT_DIR, "insample_results.RDS"))
-
-# Check that RMSE ranking matches R² ranking
-for (reg in c("east", "west")) {
-  era5_rmse   <- insample[[paste(reg, "era5", sep="_")]]$rmse[, 2]  # Weather model
-  narr_rmse   <- insample[[paste(reg, "narr", sep="_")]]$rmse[, 2]
-  merra2_rmse <- insample[[paste(reg, "merra2", sep="_")]]$rmse[, 2]
-
-  era5_r2   <- insample[[paste(reg, "era5", sep="_")]]$adjr2[, 2]
-  narr_r2   <- insample[[paste(reg, "narr", sep="_")]]$adjr2[, 2]
-  merra2_r2 <- insample[[paste(reg, "merra2", sep="_")]]$adjr2[, 2]
-
-  # Check ranking consistency
-  r2_best <- ifelse(era5_r2 > narr_r2 & era5_r2 > merra2_r2, "ERA5",
-             ifelse(narr_r2 > merra2_r2, "NARR", "MERRA2"))
-  rmse_best <- ifelse(era5_rmse < narr_rmse & era5_rmse < merra2_rmse, "ERA5",
-               ifelse(narr_rmse < merra2_rmse, "NARR", "MERRA2"))
-
-  consistent <- sum(r2_best == rmse_best)
-  cat(sprintf("  %s IC: R² and RMSE rankings agree for %d/%d BAs\n",
-              toupper(reg), consistent, N_BA))
-}
+# (In-sample R2 and RMSE rankings always agree: same outcome, sample and number of parameters.)
 
 # ============================================================
-# Robustness 4: Residual autocorrelation
+# Robustness 3: Residual autocorrelation
 # ============================================================
-cat("\n=== Robustness 4: Residual autocorrelation ===\n")
+cat("\n=== Robustness 3: Residual autocorrelation ===\n")
 
 # Check if residual autocorrelation differs across datasets
 # (relevant for DM test validity)

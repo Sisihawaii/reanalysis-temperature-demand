@@ -2,11 +2,11 @@ sf_id,ba_codes,primary_name,region,IC
 1,AEC,PowerSouth Energy Cooperative,Southeast,East
 2,"FPL, HST",Florida Power & Light Co.,Florida,East
 3,"DUK, YAD",Duke Energy Carolinas,Carolinas,East
-4,"JEA, SEPA, SOCO",JEA,Florida,East
+4,"JEA, SEPA, SOCO",JEA,"Florida, Southeast",East
 5,LGEE,LG&E and KU Services Company as agent for Louisville Gas and Electric Company and Kentucky Utilities Company,Midwest,East
 6,ISNE,New England ISO,New England ISO,East
 7,NYIS,New York Independent System Operator,New York Independent System Operator,East
-8,"EEI, MISO, OVEC, SPA","Electric Energy, Inc.",Midwest,East
+8,"EEI, MISO, OVEC, SPA","Electric Energy, Inc.","Central, Mid-Atlantic, Midwest",East
 9,"FMPP, SEC",Florida Municipal Power Pool,Florida,East
 10,PJM,"PJM Interconnection, LLC",Mid-Atlantic,East
 11,AECI,"Associated Electric Cooperative, Inc.",Midwest,East

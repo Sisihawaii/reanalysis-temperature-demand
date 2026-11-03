@@ -118,16 +118,16 @@ p_west_id <- ggplot(west_sf) +
         axis.title = element_blank(), panel.grid = element_blank())
 
 fig_ba_id <- p_east_id + p_west_id
-ggsave(file.path(FIG_DIR, "fig_ba_map_ids.pdf"), fig_ba_id,
+save_fig(file.path(FIG_DIR, "fig_ba_map_ids.pdf"), fig_ba_id,
        width = 14, height = 6, units = "in")
 cat("  Saved fig_ba_map_ids.pdf\n")
 
 # --- Figure: BA regions colored by best-performing dataset ---
 p_east_best <- ggplot(east_sf) +
-  geom_sf(aes(fill = best_dataset), color = "white", linewidth = 0.5) +
+  geom_sf(aes(fill = best_dataset), color = "white", linewidth = 0.5, show.legend = TRUE) +
   geom_text(aes(x = label_x, y = label_y, label = sf_id),
             size = 3, fontface = "bold") +
-  scale_fill_manual(values = COLORS) +
+  scale_fill_manual(values = COLORS, limits = names(COLORS)) +   # same levels in both panels: one legend
   labs(title = "East IC: Best Dataset (Weather Model)", fill = "Best Dataset") +
   THEME_PUB +
   theme(axis.text = element_blank(), axis.ticks = element_blank(),
@@ -135,10 +135,10 @@ p_east_best <- ggplot(east_sf) +
         legend.position = "bottom")
 
 p_west_best <- ggplot(west_sf) +
-  geom_sf(aes(fill = best_dataset), color = "white", linewidth = 0.5) +
+  geom_sf(aes(fill = best_dataset), color = "white", linewidth = 0.5, show.legend = TRUE) +
   geom_text(aes(x = label_x, y = label_y, label = sf_id),
             size = 3, fontface = "bold") +
-  scale_fill_manual(values = COLORS) +
+  scale_fill_manual(values = COLORS, limits = names(COLORS)) +   # same levels in both panels: one legend
   labs(title = "West IC: Best Dataset (Weather Model)", fill = "Best Dataset") +
   THEME_PUB +
   theme(axis.text = element_blank(), axis.ticks = element_blank(),
@@ -147,7 +147,7 @@ p_west_best <- ggplot(west_sf) +
 
 fig_ba_best <- p_east_best + p_west_best + plot_layout(guides = "collect") &
   theme(legend.position = "bottom")
-ggsave(file.path(FIG_DIR, "fig_ba_map_best_dataset.pdf"), fig_ba_best,
+save_fig(file.path(FIG_DIR, "fig_ba_map_best_dataset.pdf"), fig_ba_best,
        width = 14, height = 6, units = "in")
 cat("  Saved fig_ba_map_best_dataset.pdf\n")
 

@@ -107,18 +107,25 @@ cv_r2_all_bas <- function(demanddata, n_ba = 15, years = 2016:2018) {
 # --- Diebold-Mariano Test ---
 
 # Compute Diebold-Mariano test comparing two sets of forecast residuals
-# Uses squared-error loss and Newey-West HAC standard errors
-dm_test <- function(resid1, resid2, h = 1) {
-  # resid1, resid2: vectors of forecast residuals (same length)
-  # h: forecast horizon (for HAC bandwidth)
-  # Returns: list with test_stat, p_value, mean_loss_diff
+# Uses squared-error loss and Newey-West (Bartlett) HAC standard errors.
+# The hourly loss differential is strongly autocorrelated (daily and weekly cycles), so
+# the main test averages it within blocks (calendar weeks, see heldout_resid) and applies
+# the Newey-West variance to the block means with bandwidth floor(4 (n/100)^(2/9)).
+# Without blocks the hourly series is used, by default with bandwidth floor(n^(1/3)).
+dm_test <- function(resid1, resid2, block = NULL, max_lag = NULL) {
+  # resid1, resid2: vectors of forecast residuals (same length, in time order)
+  # block: optional vector of block labels (same length) to average the loss within
+  # max_lag: optional HAC bandwidth, in hours or blocks
+  # Returns: list with test_stat, p_value, mean_loss_diff (hourly mean)
 
   d <- resid1^2 - resid2^2  # loss differential (squared error)
+  d_hourly_mean <- mean(d)
+  if (!is.null(block)) d <- as.numeric(tapply(d, factor(block, levels = unique(block)), mean))
   n <- length(d)
   d_bar <- mean(d)
 
   # Newey-West variance estimate
-  max_lag <- floor(n^(1/3))  # bandwidth
+  if (is.null(max_lag)) max_lag <- if (is.null(block)) floor(n^(1/3)) else floor(4 * (n / 100)^(2/9))
   gamma_0 <- var(d) * (n - 1) / n
 
   gamma_sum <- 0
@@ -131,7 +138,7 @@ dm_test <- function(resid1, resid2, h = 1) {
   var_d <- (gamma_0 + gamma_sum) / n
 
   if (var_d <= 0) {
-    return(list(test_stat = NA, p_value = NA, mean_loss_diff = d_bar))
+    return(list(test_stat = NA, p_value = NA, mean_loss_diff = d_hourly_mean))
   }
 
   test_stat <- d_bar / sqrt(var_d)
@@ -140,37 +147,62 @@ dm_test <- function(resid1, resid2, h = 1) {
   return(list(
     test_stat = test_stat,
     p_value = p_value,
-    mean_loss_diff = d_bar
+    mean_loss_diff = d_hourly_mean
   ))
 }
 
-# Run DM test comparing two datasets for one BA
-dm_test_ba <- function(ba_data_1, ba_data_2, formula, years = 2016:2018) {
+# Held-out (leave-one-year-out) residuals for one BA, in time order, with the calendar
+# week (days 1-7, 8-14, ... of the local year, so that no week spans two held-out years)
+# and the local day of each hour
+heldout_resid <- function(ba_data, formula, years = 2016:2018) {
+  out <- lapply(years, function(yr) {
+    test <- ba_data[year == yr]
+    fit  <- lm(formula, data = ba_data[year != yr])
+    data.table(resid = log(test$demand) - predict(fit, test),
+               week = yr * 100 + (test$yday - 1) %/% 7, day = yr * 1000 + test$yday)
+  })
+  rbindlist(out)
+}
+
+# Run DM test comparing two datasets for one BA (weekly blocks unless block = "none")
+dm_test_ba <- function(ba_data_1, ba_data_2, formula, years = 2016:2018, block = "week") {
   # Computes out-of-sample forecast errors for both datasets and runs DM test
   # ba_data_1: data for dataset 1 (e.g., ERA5)
   # ba_data_2: data for dataset 2 (e.g., NARR)
   # Returns DM test result (positive test_stat means dataset 2 is better)
 
-  resid_1 <- numeric(0)
-  resid_2 <- numeric(0)
+  r_1 <- heldout_resid(ba_data_1, formula, years)
+  r_2 <- heldout_resid(ba_data_2, formula, years)
+  stopifnot(identical(r_1$week, r_2$week))   # both datasets cover identical hours
 
-  for (yr in years) {
-    train_1 <- ba_data_1[year != yr, ]
-    test_1  <- ba_data_1[year == yr, ]
-    train_2 <- ba_data_2[year != yr, ]
-    test_2  <- ba_data_2[year == yr, ]
+  return(dm_test(r_1$resid, r_2$resid, block = if (block == "none") NULL else r_1[[block]]))
+}
 
-    fit_1 <- lm(formula, data = train_1)
-    fit_2 <- lm(formula, data = train_2)
+# --- Local time ---
 
-    pred_1 <- predict(fit_1, test_1)
-    pred_2 <- predict(fit_2, test_2)
-
-    resid_1 <- c(resid_1, log(test_1$demand) - pred_1)
-    resid_2 <- c(resid_2, log(test_2$demand) - pred_2)
+# Recompute the local-time columns of one BA from its UTC time stamps, with the definitions
+# of the original preprocessing (code/preprocessing/2_demand/, 4_combine_demand_weather/):
+# weekdaynum 1 = Monday ... 7 = Sunday, yhour = (yday - 1) * 24 + hour, trend = year - 2015,
+# trend1 = running hour index. Rows outside 2016-2018 in local time are dropped.
+set_local_time <- function(dt, ba, tz) {
+  dt <- copy(dt)
+  i  <- which(dt$sf_id == ba)
+  lt <- as.POSIXlt(dt$date_time[i], tz = tz)
+  vals <- list(
+    date_time_ntz = format(dt$date_time[i], tz = tz, usetz = TRUE),
+    datentz = format(dt$date_time[i], "%Y-%m-%d", tz = tz),
+    tzname = rep(tz, length(i)),
+    weekday = weekdays(as.Date(format(dt$date_time[i], "%Y-%m-%d", tz = tz))),
+    year = lt$year + 1900, month = lt$mon + 1, day = lt$mday, yday = lt$yday + 1, hour = lt$hour,
+    weekdaynum = ifelse(lt$wday == 0, 7, lt$wday), trend = lt$year + 1900 - 2015,
+    yhour = lt$yday * 24 + lt$hour)
+  for (col in intersect(names(vals), names(dt))) {
+    if (is.factor(dt[[col]])) set(dt, j = col, value = as.character(dt[[col]]))
+    set(dt, i, col, as(vals[[col]], class(dt[[col]])[1]))
   }
-
-  return(dm_test(resid_1, resid_2))
+  dt <- dt[!(sf_id == ba & !year %in% 2016:2018)]
+  if ("trend1" %in% names(dt)) dt[sf_id == ba, trend1 := as(frank(date_time), class(trend1))]
+  dt[]
 }
 
 # --- Seasonal subsetting ---

@@ -50,7 +50,7 @@ cat("\n=== Table 2: In-Sample Adjusted R² ===\n")
 
 insample <- readRDS(file.path(OUT_DIR, "insample_results.RDS"))
 
-# Build comprehensive table for East IC + ERCOT
+# Build the in-sample R² tables for the East and West ICs
 build_r2_table <- function(region, model_col) {
   era5_r2   <- insample[[paste(region, "era5", sep="_")]]$adjr2[, model_col]
   narr_r2   <- insample[[paste(region, "narr", sep="_")]]$adjr2[, model_col]
@@ -255,23 +255,31 @@ if (file.exists(file.path(OUT_DIR, "dm_results.RDS"))) {
 
   # Count wins for each comparison and region
   count_wins <- function(dm, positive_is_first_better = FALSE) {
-    if (positive_is_first_better) {
-      first_better <- sum(dm$loss_diff > 0, na.rm = TRUE)
-      first_signif <- sum(dm$loss_diff > 0 & dm$p_value < 0.05, na.rm = TRUE)
-      second_signif <- sum(dm$loss_diff < 0 & dm$p_value < 0.05, na.rm = TRUE)
-    } else {
-      first_better <- sum(dm$loss_diff < 0, na.rm = TRUE)
-      first_signif <- sum(dm$loss_diff < 0 & dm$p_value < 0.05, na.rm = TRUE)
-      second_signif <- sum(dm$loss_diff > 0 & dm$p_value < 0.05, na.rm = TRUE)
-    }
-    n <- nrow(dm)
-    c(first_better, first_signif, n - first_better, second_signif)
+    s <- if (positive_is_first_better) -1 else 1   # sign of loss_diff when the second dataset is better
+    first_better  <- sum(s * dm$loss_diff < 0, na.rm = TRUE)
+    second_better <- sum(s * dm$loss_diff > 0, na.rm = TRUE)
+    first_signif  <- sum(s * dm$loss_diff < 0 & dm$p_value < 0.05, na.rm = TRUE)
+    second_signif <- sum(s * dm$loss_diff > 0 & dm$p_value < 0.05, na.rm = TRUE)
+    c(first_better, first_signif, second_better, second_signif)
+  }
+
+  comparisons <- list(
+    list(label1 = "ERA5-Land", label2 = "NARR",   key = "weather_era5_vs_narr",   positive_first = FALSE),
+    list(label1 = "ERA5-Land", label2 = "MERRA2", key = "weather_era5_vs_merra2", positive_first = FALSE),
+    list(label1 = "NARR",      label2 = "MERRA2", key = "weather_merra2_vs_narr", positive_first = TRUE)
+  )
+  for (k in seq_along(comparisons)) {
+    comparisons[[k]]$vals <- lapply(c(east = "east", west = "west", ercot = "ercot"), function(reg) {
+      key <- paste(reg, comparisons[[k]]$key, sep = "_")
+      if (is.null(dm_results[[key]])) stop("Missing Diebold-Mariano results: ", key)
+      count_wins(dm_results[[key]], comparisons[[k]]$positive_first)
+    })
   }
 
   sink(file.path(TABLE_DIR, "table_dm_summary_main.tex"))
   cat("\\begin{table}[htbp]\n")
   cat("\\centering\n")
-  cat("\\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). ``Signif.\\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}\n")
+  cat("\\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly held-out loss differential is averaged within calendar weeks, and the test uses a Newey-West variance of the weekly means. ``Signif.\\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}\n")
   cat("\\label{tab:dm_summary_main}\n")
   cat("\\begin{tabular}{lcccccc}\n")
   cat("\\toprule\n")
@@ -280,42 +288,10 @@ if (file.exists(file.path(OUT_DIR, "dm_results.RDS"))) {
   cat("Comparison & Better & Signif. & Better & Signif. & Better & Signif. \\\\\n")
   cat("\\midrule\n")
 
-  comparisons <- list(
-    list(label1 = "ERA5-Land", label2 = "NARR",
-         keys = list(east = "east_weather_era5_vs_narr",
-                     west = "west_weather_era5_vs_narr"),
-         positive_first = FALSE),
-    list(label1 = "ERA5-Land", label2 = "MERRA2",
-         keys = list(east = "east_weather_era5_vs_merra2",
-                     west = "west_weather_era5_vs_merra2"),
-         positive_first = FALSE),
-    list(label1 = "NARR", label2 = "MERRA2",
-         keys = list(east = "east_weather_merra2_vs_narr",
-                     west = "west_weather_merra2_vs_narr"),
-         positive_first = TRUE)
-  )
-
   for (comp in comparisons) {
     cat(sprintf("\\multicolumn{7}{l}{\\textit{%s vs.\\ %s}} \\\\\n",
                 comp$label1, comp$label2))
-
-    vals <- list()
-    for (reg in c("east", "west")) {
-      key <- comp$keys[[reg]]
-      if (!is.null(dm_results[[key]])) {
-        vals[[reg]] <- count_wins(dm_results[[key]], comp$positive_first)
-      } else {
-        vals[[reg]] <- c(NA, NA, NA, NA)
-      }
-    }
-
-    # ERCOT: check if key exists
-    ercot_key1 <- gsub("east_|west_", "ercot_", comp$keys$east)
-    if (!is.null(dm_results[[ercot_key1]])) {
-      vals$ercot <- count_wins(dm_results[[ercot_key1]], comp$positive_first)
-    } else {
-      vals$ercot <- c(1, 1, 0, 0)  # default from known results
-    }
+    vals <- comp$vals
 
     cat(sprintf("\\quad %s wins & %d & %d & %d & %d & %d & %d \\\\\n",
                 comp$label1,

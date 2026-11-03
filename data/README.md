@@ -33,7 +33,7 @@ within the raster they were built on.
 | `DWe15_merra2.RDS`, `DWw15_merra2.RDS` | Hourly demand + MERRA2 weather |
 | `DWercot_era5.RDS`, `DWercot_narr.RDS`, `DWercot_merra2.RDS` | ERCOT (single BA), one file per product |
 | `demand15e_new.RDS`, `demand15w_new.RDS` | Hourly demand only, with local-time calendar fields; scripts 10–10c merge it with re-derived weather |
-| `splines_opt_e.RDS`, `splines_opt_w.RDS`, `splines_east_opt.RDS` | BA-specific optimal spline degrees of freedom from Roberts et al. (2022) |
+| `splines_opt_e.RDS`, `splines_opt_w.RDS`, `splines_east_opt.RDS` | BA-specific optimal spline degrees of freedom from Roberts et al. (2022) for the East and West (`splines_east_opt.RDS` is an earlier version of the East set and is not used) |
 | `eia_sf_match.tsv` | Crosswalk between EIA-930 balancing-authority codes and HIFLD control-area polygons |
 | `ids/east_15.RDS`, `ids/west_15.RDS`, `ids/east_all.RDS`, `ids/west_all.RDS` | Polygon-aggregation IDs mapping HIFLD polygons to the 15 consolidated BAs |
 
@@ -57,6 +57,21 @@ divides it out, so that the weights sum to one as for NARR and MERRA2 (which
 cover every cell, m = 1); the per-BA values are written to
 `output/tables/era5land_weight_mass.csv`. The archived files are left as
 produced.
+
+Two further properties of the archived files are corrected in
+`code/01_load_data.R`, and the files themselves are left unchanged:
+
+- **NARR time stamps are one hour late.** NARR's 3-hourly analyses are valid
+  at 00, 03, …, 21 UTC, but in the NARR files, and in
+  `cells/narr_temp_by_cell.RDS`, the hourly series passes exactly through
+  them at 01, 04, …, 22 UTC and ends at 22:00 UTC on 2018-12-31. The weather
+  columns are therefore moved one hour earlier. A timing check confirms that
+  afterwards all three products' hour-to-hour temperature changes line up at
+  lag 0.
+- **West BA 1 (El Paso Electric) has its local-time columns in Central time.**
+  This comes from the time zone of its polygon centroid, in this file and in
+  `demand15w_new.RDS`. El Paso observes Mountain time, so the columns are
+  recomputed from `date_time` (UTC) in Mountain time, also in scripts 10–10c.
 
 ## Cell-level files (`cells/`)
 

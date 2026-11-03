@@ -1,6 +1,6 @@
 \begin{table}[htbp]
 \centering
-\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). ``Signif.\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}
+\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly held-out loss differential is averaged within calendar weeks, and the test uses a Newey-West variance of the weekly means. ``Signif.\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}
 \label{tab:dm_summary_main}
 \begin{tabular}{lcccccc}
 \toprule
@@ -9,16 +9,16 @@
 Comparison & Better & Signif. & Better & Signif. & Better & Signif. \\
 \midrule
 \multicolumn{7}{l}{\textit{ERA5-Land vs.\ NARR}} \\
-\quad ERA5-Land wins & 14 & 14 & 10 & 8 & 1 & 1 \\
-\quad NARR wins & 1 & 0 & 5 & 2 & 0 & 0 \\
+\quad ERA5-Land wins & 15 & 15 & 13 & 10 & 1 & 1 \\
+\quad NARR wins & 0 & 0 & 2 & 0 & 0 & 0 \\
 \midrule
 \multicolumn{7}{l}{\textit{ERA5-Land vs.\ MERRA2}} \\
-\quad ERA5-Land wins & 15 & 15 & 15 & 14 & 1 & 1 \\
+\quad ERA5-Land wins & 15 & 15 & 15 & 13 & 1 & 1 \\
 \quad MERRA2 wins & 0 & 0 & 0 & 0 & 0 & 0 \\
 \midrule
 \multicolumn{7}{l}{\textit{NARR vs.\ MERRA2}} \\
-\quad NARR wins & 14 & 14 & 11 & 10 & 1 & 1 \\
-\quad MERRA2 wins & 1 & 1 & 4 & 2 & 0 & 0 \\
+\quad NARR wins & 12 & 7 & 11 & 8 & 1 & 0 \\
+\quad MERRA2 wins & 3 & 1 & 4 & 1 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}

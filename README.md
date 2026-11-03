@@ -95,9 +95,22 @@ The reported results were produced with R 4.5.2 and: `tidyverse` 2.0.0, `data.ta
 
 ### Verification
 
-The package was last tested from scratch on 2026-10-29, after the ERA5-Land weight rescaling (`01_load_data.R`). The files that git would track were copied into an empty folder and every output, including `paper.pdf`, was deleted. The Zenodo archive was unzipped into `data/`, where all 32 SHA-256 checksums matched, and the ERA5-Land and cell-level files were linked in. Scripts 00b–11 then all ran without errors with no `CH3_*` environment variable set, and the paper compiled from the regenerated outputs without errors, warnings or missing files. The outputs in this repository are the ones regenerated in that test. The exception is scripts 01c, 02, 03, 05, 06, 07, 07b, 08b, 09 and 10b, which were rerun on 2026-10-30 after presentation-only changes: the dataset label, the layout of two tables and the bar colors of two figures. A file-by-file comparison confirmed that nothing else changed. Stage 2 of script 11 was rerun on 2026-11-02 to add the smearing check and a rounding note to the decomposition table's caption. Its other outputs are byte-identical, apart from the new `smear` column, the run timestamp in `perturbation_validation.csv` and the figure's embedded creation date.
+**Current outputs.** The outputs in this repository come from a full run of the pipeline, `bash run_all.sh all`, on 2026-11-02 (147 minutes, every script without errors). That run followed a code review which made these changes:
+- moved the archived NARR series one hour earlier;
+- put West BA 1 on Mountain time;
+- based the Diebold-Mariano tests on weekly means;
+- extended the robustness checks;
+- embedded the figure fonts.
 
-Compared with the outputs from before the rescaling:
+See `CHANGELOG.md`. In that run all nine reconstruction gates of script 11 passed, and the timing check in `01_load_data.R` found every product aligned with ERA5-Land at lag 0.
+
+**From-scratch tests.** The package was last tested from scratch on 2026-10-29, before the code review, after the ERA5-Land weight rescaling (`01_load_data.R`):
+- The files that git would track were copied into an empty folder, and every output, including `paper.pdf`, was deleted.
+- The Zenodo archive was unzipped into `data/`, where all 32 SHA-256 checksums matched, and the ERA5-Land and cell-level files were linked in.
+- Scripts 00b–11 then all ran without errors with no `CH3_*` environment variable set.
+- The paper compiled from the regenerated outputs without errors, warnings or missing files.
+
+Compared with the outputs from before the rescaling, that test gave:
 
 | Result | Files |
 |--------|------:|
@@ -125,21 +138,25 @@ To run scripts one at a time, keep this order. Each script reads only outputs of
 | `02_insample_r2.R` | 01b | 2–3 | 2.2 |
 | `02b_optimal_splines_comparison.R` | 01b, 02 | 56–120 | 11.2 |
 | `03_cross_validation.R` | 01b, 02 | 4–6 | 1.8 |
-| `04_diebold_mariano.R` | 01b | 8–11 | 2.4 |
-| `04b_dm_bandwidth_sensitivity.R` | 01b | 1–2 | 2.0 |
+| `04_diebold_mariano.R` | 01b | 7–11 | 2.4 |
+| `04b_dm_bandwidth_sensitivity.R` | 01b | 2 | 2.0 |
 | `05_seasonal_analysis.R` | 01b | 2–3 | 1.7 |
-| `08_robustness.R` | 01b, 02 | 2–4 | 4.3 |
-| `08b_extreme_temp.R` | 01b | 4 | 1.9 |
+| `08_robustness.R` | 01b, 02 | 4 | 4.3 |
+| `08b_extreme_temp.R` | 01b | 5 | 1.9 |
 | `06_summary_tables.R` | 02, 03, 04, 05 | <1 | 0.2 |
 | `07_publication_figures.R` | 01, 02, 04, 05 | <1 | 0.9 |
 | `07b_ba_map.R` | 00b, 02 | <1 | 0.8 |
 | `09_additional_figures.R` | 01c, 03, 05, 08 | <1 | 0.2 |
-| `10c_native_control.R` | 01b | 40–83 | 15.1 |
+| `10c_native_control.R` | 01b | 28–83 | 15.1 |
 | `10_coarsening_experiment.R` | 01b, 10c | 5 | 32.7 |
 | `10b_coarsen_merra2_res.R` | 01b, 10, 10c | 4 | 13.7 |
-| `11_perturbation_analysis.R` | 01, 01b | 75–113 | 29.1 |
+| `11_perturbation_analysis.R` | 01, 01b | 28–113 | 29.1 |
 
-Times and memory span the two clean-room tests described under *Verification* (Apple M1 Max, 10 cores, 64 GB RAM, R 4.5.2), so they are indicative. In the second test, a background system process used more than one core, which roughly doubled the time of the parallelized scripts (02b, 10c); peak RAM is the larger of the two runs. The core analysis takes 1.5–2.5 hours and needs about 12 GB of RAM. The coarsening and perturbation scripts need up to about 33 GB.
+Times span the two clean-room tests and the full run of 2026-11-02 described under *Verification*. All were on an Apple M1 Max with 10 cores, 64 GB RAM and R 4.5.2, so the times are indicative:
+- The 2026-11-02 run, on an otherwise idle machine, took 147 minutes in total, including 84 minutes for the core analysis.
+- In the second clean-room test, a background system process used more than one core, which roughly doubled the time of the parallelized scripts (02b, 10c, 11).
+
+Peak RAM is the larger of the two clean-room runs; it was not measured in the 2026-11-02 run. Since the code review, 08 fits its 375-model spline grid in parallel on (cores − 2) workers, and 04b and 08b refit more models than the earlier versions whose memory is shown. The core analysis takes 1.4–2.5 hours and needs about 12 GB of RAM; the coarsening and perturbation scripts need up to about 33 GB.
 
 ### Coarsening experiment (scripts 10, 10b, 10c)
 
@@ -173,9 +190,9 @@ These scripts need, beyond `ALL_DATA` from 01b: `data/shapefiles/`, `data/popula
 
 The ERA5-Land population-weight file of the original preprocessing indexes the older daily-file raster layout and is **not** used: integer cell numbers only identify positions within the raster they were built on, so ERA5-Land weights are rebuilt on the monthly NetCDF template (`output/intermediate/popweight_era5land_nc_template.RDS`).
 
-**Two stages.** Stage 1 (Parts A–C; 60–110 min in the clean-room tests, about 27–29 GB of RAM) turns cell-level temperatures into BA-level baseline and perturbed degree hours and saves them as an *intermediate* file, `output/intermediate/perturbation_ba_degree_hours.RDS` (with the rebuilt weights in `output/intermediate/popweight_era5land_nc_template.RDS`). These intermediates are inputs to the validation gate, not results. Stage 2 (Parts D–F; 3–15 min) runs the gate, fits the models, and writes the publication outputs; set `CH3_PERTURB_STAGE2_ONLY=1` to rerun stage 2 from the saved intermediate, which is re-validated against the aligned data every time.
+**Two stages.** Stage 1 (Parts A–C; 25–110 min in the runs so far, about 27–29 GB of RAM) turns cell-level temperatures into BA-level baseline and perturbed degree hours and saves them as an *intermediate* file, `output/intermediate/perturbation_ba_degree_hours.RDS` (with the rebuilt weights in `output/intermediate/popweight_era5land_nc_template.RDS`). These intermediates are inputs to the validation gate, not results. Stage 2 (Parts D–F; 3–15 min) runs the gate, fits the models, and writes the publication outputs; set `CH3_PERTURB_STAGE2_ONLY=1` to rerun stage 2 from the saved intermediate, which is re-validated against the aligned data every time.
 
-**Validation gate** (`perturbation_validation.csv`, always written, also on failure): for every product × region, the unperturbed reconstruction must contain exactly the aligned BA IDs (31 BAs per product), cover every aligned BA-hour, and reproduce the aligned `cdh_18`/`hdh_18` with mean |error| ≤ 0.01 and max |error| ≤ 0.10 degree-hours. The script stops before writing any publication output if a gate fails. All nine product × region gates pass. With the weights of both sides rescaled to sum to one (since 2026-10-29), MERRA2 and NARR reproduce the aligned data to ~1e-13, and ERA5-Land to 0.00045 / 0.00066 / 0.00022 degree-hours mean (0.015 / 0.021 / 0.002 max) for East / West / ERCOT. Before the rescaling the ERA5-Land errors were 0.0013 / 0.0007 / 0.0002 mean (0.030 / 0.021 / 0.002 max); much of the earlier East error came from the slightly different water cells that the original and the NetCDF-template weights drop.
+**Validation gate** (`perturbation_validation.csv`, always written, also on failure): for every product × region, the unperturbed reconstruction must contain exactly the aligned BA IDs (31 BAs per product), cover every aligned BA-hour, and reproduce the aligned `cdh_18`/`hdh_18` in every BA. For ERA5-Land, whose weights are rebuilt on another grid, each BA's mean |error| must be ≤ 0.01 and its max |error| ≤ 0.10 degree-hours. NARR and MERRA2 are rebuilt from the original cells and weights, so they must match to 1e-9. The script stops before writing any publication output if a gate fails; `perturbation_validation.csv` from a previous run is deleted at start-up. All nine product × region gates pass. With the weights of both sides rescaled to sum to one (since 2026-10-29), MERRA2 and NARR reproduce the aligned data to ~1e-13, and ERA5-Land to 0.00045 / 0.00066 / 0.00022 degree-hours mean (0.015 / 0.021 / 0.002 max) for East / West / ERCOT. Before the rescaling the ERA5-Land errors were 0.0013 / 0.0007 / 0.0002 mean (0.030 / 0.021 / 0.002 max); much of the earlier East error came from the slightly different water cells that the original and the NetCDF-template weights drop.
 
 **Stale-output protection:** at start-up the script deletes the publication outputs of any previous run; stage 2 writes to `output/tables/perturbation_staging/` and promotes files to their final locations only after the gate has passed and every output exists. After a failed run `table_perturbation.tex` therefore does not exist and the paper's `\input` fails, so a stale perturbation table cannot be compiled into the PDF.
 
@@ -204,19 +221,22 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
   - West IC (15 BAs) x 3 datasets = 3 files
   - ERCOT (1 BA) x 3 datasets = 3 files
 - Rescales the ERA5-Land population weights to sum to one: the archived ERA5-Land series omit water cells without renormalizing, so they equal m × the population-weighted mean over cells with data; m (0.952–1, constant per BA) is recovered exactly from `cdh_18 - hdh_18 = temp - 18 m` and divided out of `temp`, `cdh_18`, `hdh_18`, `climH`, `climC` (NARR and MERRA2 have m = 1). Model fits are unchanged; temperature levels and coefficients become comparable across products. Writes `tables/era5land_weight_mass.csv`
+- Moves every NARR weather value one hour earlier. NARR's 3-hourly analyses are valid at 00, 03, …, 21 UTC, but the archived NARR series stores them one hour late (it passes exactly through the 3-hourly values at 01, 04, …, 22 UTC and ends at 22:00 UTC on 2018-12-31, after the last analysis at 21:00)
+- Recomputes the local-time columns of West BA 1 (El Paso Electric) in Mountain time (`set_local_time()` in `functions.R`); the original preprocessing gave it the Central time zone of its polygon centroid
+- Timing check: for every region, the correlation between each product's hour-to-hour temperature changes and ERA5-Land's must peak at lag 0, otherwise the script stops (a product misdated by one hour peaks at ±1 h)
 - Validates column names, checks for missing values
 - Prints summary statistics for temperature variables
 - Saves consolidated `ALL_DATA` list to `output/all_data.RDS`
 
 ### 01b_align_samples.R (NEW -- methodology fix)
-- **Key improvement**: The original compared datasets using slightly different sample sizes (NARR had 1-2 fewer obs per BA due to different NAs). This restricts each BA to the intersection of hours present in all 3 datasets, ensuring the baseline R² is exactly identical.
+- **Key improvement**: The products' samples differ slightly at the edges (after the timing correction NARR ends at 21:00 UTC on 2018-12-31, ERA5-Land and MERRA2 at 23:00). This restricts each BA to the intersection of hours present in all 3 datasets, ensuring the baseline R² is exactly identical, and stops if the three products' rows do not line up exactly (later scripts pair them row by row).
 - Also loads the BA-specific optimal spline degrees of freedom from the published Roberts et al. (2022) paper (`splines_opt_e.RDS`, `splines_opt_w.RDS`)
 - Outputs: `output/all_data_aligned.RDS`, `output/splines_optimal.RDS`
 
 ### 01c_temp_comparison.R (NEW -- temperature comparison)
 - **Key improvement**: Direct comparison of temperature data across datasets before demand modeling results
-- Per-BA summary statistics: mean, std, min, max temperature
-- Pairwise correlations between datasets (East avg: ERA5-NARR 0.984, ERA5-MERRA2 0.993)
+- Per-BA summary statistics: mean, std, min, max temperature, for all 31 BAs (East, West, ERCOT)
+- Pairwise correlations between datasets
 - Bias analysis: mean bias, MAE, RMSD between dataset pairs
 - CDH/HDH correlation comparison
 - Figures: temperature density plots, scatter plots, correlation heatmaps
@@ -234,26 +254,24 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 - Compares whether the ERA5 > NARR > MERRA2 ranking holds under optimal splines
 - Reports RMSE reduction from adding weather
 - Outputs: `output/results_optimal_splines.RDS`, `tables/comparison_optimal_splines.csv`
-- **Note**: Computationally intensive (1–2 hours) because optimal spline models have 800-1600 parameters each
+- **Note**: Computationally intensive (1–2 hours) because optimal spline models have 563–1,963 parameters each. The optimal degrees of freedom were tuned by Roberts et al. on NARR-based inputs, so if anything they favour NARR. There is no optimal set for ERCOT
 
 ### 03_cross_validation.R (NEW analysis)
 - **Key improvement**: The original only did cross-validation for BA1. This extends to all 31 BAs.
 - Leave-one-year-out CV (3 folds: 2016, 2017, 2018)
 - Reports out-of-sample R² and RMSE for Weather and Climate models
-- Compares in-sample vs out-of-sample results
+- Compares in-sample vs out-of-sample results, and prints the held-out numbers quoted in the paper (RMSE differences relative to NARR, the number of BAs where ERA5-Land is best, the MWh illustration)
 - Outputs: `output/cv_results.RDS`, CSV tables
 
 ### 04_diebold_mariano.R (NEW analysis)
-- **Key improvement**: Tests whether R² differences are statistically significant
-- Implements the Diebold-Mariano (1995) test with Newey-West HAC standard errors
-- Pairwise comparisons: ERA5 vs NARR, MERRA2 vs NARR, ERA5 vs MERRA2
-- Reports significance levels for each BA
-- Outputs: `output/dm_results.RDS`, `tables/dm_tests_all.csv`
+- **Key improvement**: Tests whether held-out squared errors differ significantly between datasets
+- Implements the Diebold-Mariano (1995) test on leave-one-year-out residuals. The hourly loss differential is strongly autocorrelated (daily and weekly cycles), so it is averaged within calendar weeks (days 1–7, 8–14, … of each held-out year) and the test uses a Newey-West (Bartlett) variance of the weekly means with bandwidth floor(4 (n/100)^(2/9)) = 4 weeks
+- Pairwise comparisons: ERA5 vs NARR, MERRA2 vs NARR, ERA5 vs MERRA2, plus a Benjamini-Hochberg correction across the 31 ERA5-Land vs NARR weather-model tests
+- Outputs: `output/dm_results.RDS`, `tables/dm_tests_all.csv`, `tables/dm_bh_correction.csv`
 
 ### 04b_dm_bandwidth_sensitivity.R (NEW analysis)
-- Tests DM results at HAC bandwidths of 29, 72, and 168 hours
-- Saves BA-level test statistics and p-values for each bandwidth
-- Outputs: `tables/dm_bandwidth_sensitivity.csv`, `tables/dm_bandwidth_sensitivity_detail.csv`
+- Repeats the ERA5-Land vs NARR and ERA5-Land vs MERRA2 tests (Weather Model, all 31 BAs) with other treatments of serial correlation: hourly series with Newey-West bandwidths of 29 hours (floor(n^(1/3)), the earlier specification), one week, two weeks and 30 days, daily means, and the weekly means of the main test
+- Outputs: `tables/dm_bandwidth_sensitivity.csv` (significant wins by variant and region), `tables/dm_bandwidth_sensitivity_detail.csv`
 
 ### 05_seasonal_analysis.R (NEW analysis)
 - Decomposes held-out performance by season (Winter/Spring/Summer/Fall)
@@ -262,11 +280,7 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 - Outputs: `output/seasonal_results.RDS`, CSV summary tables
 
 ### 06_summary_tables.R
-- Generates LaTeX-formatted tables for direct inclusion in the paper:
-  - Table 1: Dataset characteristics (resolution, source, coverage)
-  - Table 2: In-sample R² for all BAs (East + West, Weather + Climate models)
-  - Table 3: DM test summary (directional wins)
-  - Table 4: Seasonal held-out RMSE comparison
+- Generates LaTeX-formatted tables. Those the paper includes are `table2_r2_{east,west}_{weather,climate}.tex` (in-sample R² by BA), `table_cv_summary.tex` (held-out R²), `table_dm_summary_main.tex` (DM test summary) and `table4_seasonal_rmse.tex` (seasonal held-out RMSE). The paper's Table 1 (dataset characteristics) is typed in `paper.tex`; `table1_datasets.tex` and `table3_dm_summary.tex` are not used
 - Outputs: `.tex` files in `output/tables/`
 
 ### 07_publication_figures.R
@@ -281,18 +295,19 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 - Outputs: PDF files in `output/figures/`
 
 ### 08_robustness.R (NEW analysis)
-- Spline DF sensitivity: Tests df = {4,5,6,7,8} to show results are not driven by spline choice
-- Peak vs off-peak hours: Compares RMSE during peak demand hours (11am-8pm) vs off-peak
-- RMSE vs R² ranking consistency: Verifies that RMSE rankings match R² rankings
-- Residual autocorrelation: Reports AR(1) correlation (relevant for DM test validity)
+- Spline DF sensitivity: in-sample adjusted R² of ERA5-Land and NARR for every Eastern BA with hour-of-day and hour-of-year spline df each in {4,…,8} (375 BA × df combinations, fitted in parallel); `tables/robustness_spline_df.csv`
+- Peak vs off-peak hours: compares in-sample RMSE during hours 11–20 with other hours (not reported in the paper; the paper's subsample results are held-out)
+- Residual autocorrelation: reports the AR(1) correlation of residuals (motivates the HAC treatment in the DM tests)
 - Outputs: `output/robustness_results.RDS`, CSV tables
 
 ### functions.R
 - `RMSE_R2_log_v1()`: Out-of-sample RMSE and R² for log-demand models
 - `calc_insample_r2()`: In-sample R² for all BAs
 - `cv_r2_one_ba()` / `cv_r2_all_bas()`: Cross-validation functions
-- `dm_test()` / `dm_test_ba()`: Diebold-Mariano test implementation
-- `get_season()` / `seasonal_r2()`: Seasonal decomposition helpers
+- `heldout_resid()`: Leave-one-year-out residuals of one BA, with each hour's calendar week and day
+- `dm_test()` / `dm_test_ba()`: Diebold-Mariano test (weekly means by default; hourly with an explicit bandwidth for 04b)
+- `get_season()` / `seasonal_r2()`: Seasonal decomposition helpers (winter = December–February, spring = March–May, summer = June–August, fall = September–November, local months)
+- `set_local_time()`: Recomputes a BA's local-time columns from UTC (used for El Paso Electric, West BA 1)
 
 ## Data provenance
 
@@ -317,8 +332,8 @@ install.packages(c(
 4. **Cross-validation for all BAs** -- Original only did CV for BA1
 5. **Diebold-Mariano tests** -- Statistical significance of forecast differences
 6. **Seasonal decomposition** -- Which season drives ERA5's advantage?
-7. **Peak vs off-peak analysis** -- Does dataset choice matter more during peak demand?
-8. **Spline sensitivity** -- Results robust to spline DF choice
+7. **Peak vs off-peak analysis** -- Does dataset choice matter more during peak demand? (in-sample; not reported in the paper)
+8. **Spline sensitivity** -- Results robust to spline DF choice (all 15 Eastern BAs)
 9. **ERCOT unified analysis** -- All three datasets compared for ERCOT
 10. **Proper summary tables** -- LaTeX-ready tables (original only had figures)
 11. **CDH/HDH coefficient comparison** -- Do datasets imply different temperature sensitivity? (fitted coefficients per BA and product in `perturbation_sensitivity.csv`, script 11)

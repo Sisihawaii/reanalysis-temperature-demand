@@ -1,6 +1,7 @@
 # 01_load_data.R
 # Load all demand-weather datasets, rescale the ERA5-Land population weights to
-# sum to one, and perform basic validation
+# sum to one, correct the NARR time stamps and West BA 1's time zone, check that
+# the three products are aligned in time, and perform basic validation
 # Prerequisites: Run 00_setup.R first
 # ============================================================
 
@@ -74,6 +75,49 @@ fwrite(mass[dataset == "era5", .(region, BA = as.integer(sf_id), m)],
        file.path(TABLE_DIR, "era5land_weight_mass.csv"))
 cat(sprintf("ERA5-Land weights rescaled to sum to one (retained mass m = %.4f-%.4f, mean %.4f; NARR/MERRA2 m = 1)\n",
             min(mass[dataset == "era5", m]), max(mass[dataset == "era5", m]), mean(mass[dataset == "era5", m])))
+
+# --- NARR: undo a one-hour offset in the archived time stamps ---
+# NARR's 3-hourly analyses are valid at 00, 03, ..., 21 UTC, but the original NARR
+# preprocessing stored them one hour late: the archived hourly series passes exactly through
+# the 3-hourly values at 01, 04, ..., 22 UTC, and it ends at 22:00 UTC on 2018-12-31 although
+# the last analysis is at 21:00. Each NARR weather value therefore belongs one hour before its
+# time stamp. ERA5-Land and MERRA2 are correctly timed (see the timing check below).
+shift_narr <- function(dt) {
+  w <- dt[, c("sf_id", "date_time", WEIGHTED_COLS), with = FALSE][, date_time := date_time - 3600]
+  out <- merge(dt[, !WEIGHTED_COLS, with = FALSE], w, by = c("sf_id", "date_time"))   # drops the last hour
+  setcolorder(out, names(dt))[]
+}
+DWe_narr  <- shift_narr(DWe_narr)
+DWw_narr  <- shift_narr(DWw_narr)
+DWer_narr <- shift_narr(DWer_narr)
+cat("NARR weather values moved one hour earlier (archived time stamps are one hour late)\n")
+
+# --- West BA 1 (El Paso Electric): Mountain, not Central, time ---
+# The original preprocessing gave each BA the time zone of its polygon centroid, which for
+# El Paso Electric falls in Central time; El Paso and Las Cruces observe Mountain time.
+DWw_era5   <- set_local_time(DWw_era5,   1, "America/Denver")
+DWw_narr   <- set_local_time(DWw_narr,   1, "America/Denver")
+DWw_merra2 <- set_local_time(DWw_merra2, 1, "America/Denver")
+
+# --- Timing check: hourly temperature changes must line up across products ---
+# For each region, the correlation between a product's hour-to-hour temperature changes and
+# ERA5-Land's, averaged over BAs, must peak at lag 0 (a misdated product peaks at +-1 h).
+check_timing <- function(ref, dt, label) {
+  m <- merge(ref[, .(sf_id, date_time, t_ref = temp)], dt[, .(sf_id, date_time, t = temp)],
+             by = c("sf_id", "date_time"))
+  r <- sapply(-2:2, function(k) mean(m[, {
+    a <- diff(t); b <- diff(t_ref); n <- length(a)
+    .(r = if (k >= 0) cor(a[(1 + k):n], b[1:(n - k)]) else cor(a[1:(n + k)], b[(1 - k):n]))
+  }, by = sf_id]$r))
+  best <- (-2:2)[which.max(r)]
+  cat(sprintf("  %-13s mean correlation of hourly changes with ERA5-Land at lags -2..2: %s -> best lag %+d h\n",
+              label, paste(sprintf("%.3f", r), collapse = " "), best))
+  if (best != 0) stop(sprintf("%s is misaligned in time with ERA5-Land by %+d h", label, best))
+}
+cat("\n=== Timing check ===\n")
+check_timing(DWe_era5,  DWe_narr,    "East NARR");   check_timing(DWe_era5,  DWe_merra2,  "East MERRA2")
+check_timing(DWw_era5,  DWw_narr,    "West NARR");   check_timing(DWw_era5,  DWw_merra2,  "West MERRA2")
+check_timing(DWer_era5, DWer_narr,   "ERCOT NARR");  check_timing(DWer_era5, DWer_merra2, "ERCOT MERRA2")
 
 # --- Basic data validation ---
 cat("\n=== Data Dimensions ===\n")

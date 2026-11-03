@@ -114,6 +114,24 @@ for (ds in datasets) {
               ds, is_mean, oos_mean, is_mean - oos_mean))
 }
 
+# --- Held-out numbers quoted in the paper (Weather Model) ---
+cat("\n=== Held-out Weather Model: numbers quoted in the paper ===\n")
+n_best <- 0
+for (reg in c("east", "west", "ercot")) {
+  r <- setNames(lapply(datasets, function(ds) cv_results[[paste(reg, ds, sep = "_")]]), datasets)
+  rmse <- sapply(r, function(x) mean(x$weather_test_RMSE))
+  best <- sum(r$era5$weather_test_R2 >= pmax(r$narr$weather_test_R2, r$merra2$weather_test_R2))
+  n_best <- n_best + best
+  cat(sprintf("  %-5s ERA5-Land RMSE %+.2f%% relative to NARR (%.4f log points lower); ERA5-Land best in %d of %d BAs\n",
+              toupper(reg), 100 * (rmse[["era5"]] / rmse[["narr"]] - 1), rmse[["narr"]] - rmse[["era5"]],
+              best, nrow(r$era5)))
+}
+cat(sprintf("  ERA5-Land has the highest held-out R2 in %d of 31 BAs\n", n_best))
+east_gap <- mean(cv_results$east_narr$weather_test_RMSE) - mean(cv_results$east_era5$weather_test_RMSE)
+east_mw  <- mean(ALL_DATA$east$era5$demand)
+cat(sprintf("  East: mean hourly demand per BA %.0f MW; the RMSE gap of %.4f log points is about %.0f MWh per BA-hour\n",
+            east_mw, east_gap, east_gap * east_mw))
+
 # Save CV results
 saveRDS(cv_results, file.path(OUT_DIR, "cv_results.RDS"))
 

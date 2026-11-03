@@ -166,4 +166,8 @@ THEME_PUB <- theme_bw() +
 # Dataset colors (consistent across all figures)
 COLORS <- c("ERA5-Land" = "#E41A1C", "NARR" = "#377EB8", "MERRA2" = "#4DAF4A")
 
+# Save figures with the Cairo PDF device, which embeds the fonts (the default pdf() device
+# leaves Helvetica and Symbol unembedded, which journal production systems reject)
+save_fig <- function(filename, plot, ...) ggsave(filename, plot, device = cairo_pdf, ...)
+
 cat("\nSetup complete. All paths and settings configured.\n")

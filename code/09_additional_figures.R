@@ -54,7 +54,7 @@ p_dot <- ggplot(cv_all[cv_all$region != "ercot", ],
   theme(legend.position = "bottom",
         strip.text = element_text(face = "bold"))
 
-ggsave(file.path(FIG_DIR, "fig_dotwhisker_rmse.pdf"), p_dot,
+save_fig(file.path(FIG_DIR, "fig_dotwhisker_rmse.pdf"), p_dot,
        width = 8, height = 7, units = "in")
 cat("    Saved fig_dotwhisker_rmse.pdf\n")
 
@@ -88,7 +88,7 @@ max_abs <- max(abs(diff_s$rmse_diff), na.rm = TRUE)
 
 p_heat <- ggplot(diff_s, aes(x = season, y = factor(BA), fill = rmse_diff)) +
   geom_tile(color = "white", linewidth = 0.3) +
-  geom_text(aes(label = sprintf("%.3f", rmse_diff)), size = 2.3) +
+  geom_text(aes(label = sprintf("%+.3f", rmse_diff)), size = 2.3) +   # sign kept when it rounds to 0
   facet_wrap(~ region_label, scales = "free_y", ncol = 2) +
   scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B",
                        midpoint = 0, limits = c(-max_abs, max_abs),
@@ -101,7 +101,7 @@ p_heat <- ggplot(diff_s, aes(x = season, y = factor(BA), fill = rmse_diff)) +
         strip.text = element_text(face = "bold"),
         axis.text.x = element_text(angle = 0))
 
-ggsave(file.path(FIG_DIR, "fig_seasonal_heatmap.pdf"), p_heat,
+save_fig(file.path(FIG_DIR, "fig_seasonal_heatmap.pdf"), p_heat,
        width = 9, height = 7, units = "in")
 cat("    Saved fig_seasonal_heatmap.pdf\n")
 
@@ -111,24 +111,27 @@ cat("    Saved fig_seasonal_heatmap.pdf\n")
 # ============================================================
 cat("  Spline robustness heatmap...\n")
 
-spline_df <- read.csv(file.path(TABLE_DIR, "robustness_spline_df.csv"),
-                      stringsAsFactors = FALSE)
+spline_df <- fread(file.path(TABLE_DIR, "robustness_spline_df.csv"))
+# One cell per df combination: mean ERA5-Land - NARR difference over the Eastern BAs, and
+# the number of BAs in which it is positive
+spline_sum <- spline_df[, .(mean_diff = mean(diff_era5_narr), n_pos = sum(diff_era5_narr > 0), n = .N),
+                        by = .(hour_df, yhour_df)]
 
-p_spline <- ggplot(spline_df,
+p_spline <- ggplot(spline_sum,
                    aes(x = factor(yhour_df), y = factor(hour_df),
-                       fill = diff_era5_narr)) +
+                       fill = mean_diff)) +
   geom_tile(color = "white", linewidth = 0.5) +
-  geom_text(aes(label = sprintf("%.4f", diff_era5_narr)), size = 3.2) +
+  geom_text(aes(label = sprintf("%+.4f\n%d/%d", mean_diff, n_pos, n)), size = 2.9, lineheight = 0.9) +
   scale_fill_gradient2(low = "#D73027", mid = "#FFFFBF", high = "#1A9850",
                        midpoint = 0,
                        name = expression(Delta*R^2)) +
   labs(x = "Hour-of-year spline df",
        y = "Hour-of-day spline df",
-       title = expression("ERA5-Land minus NARR: in-sample adjusted " * R^2 * " difference")) +
+       title = expression("ERA5-Land minus NARR: in-sample adjusted " * R^2 * ", 15 Eastern BAs")) +
   THEME_PUB +
   theme(legend.position = "right")
 
-ggsave(file.path(FIG_DIR, "fig_spline_robustness.pdf"), p_spline,
+save_fig(file.path(FIG_DIR, "fig_spline_robustness.pdf"), p_spline,
        width = 6, height = 5, units = "in")
 cat("    Saved fig_spline_robustness.pdf\n")
 
@@ -176,8 +179,8 @@ taylor_df$dataset_label <- factor(taylor_df$dataset,
                                   levels = c("narr", "merra2"),
                                   labels = c("NARR", "MERRA2"))
 taylor_df$region_label <- factor(taylor_df$region,
-                                 levels = c("east", "west"),
-                                 labels = c("Eastern IC", "Western IC"))
+                                 levels = c("east", "west", "ercot"),
+                                 labels = c("Eastern IC", "Western IC", "ERCOT"))
 
 # Convert to polar-style coordinates for Taylor diagram
 # x = sd_ratio * cos(acos(correlation)), y = sd_ratio * sin(acos(correlation))
@@ -188,14 +191,9 @@ taylor_df$y <- taylor_df$sd_ratio * sin(taylor_df$angle)
 # Reference point at (1, 0)
 ref_point <- data.frame(x = 1, y = 0, dataset_label = "ERA5-Land (ref.)")
 
-# Draw arcs for correlation lines
+# Correlation rays from the origin (labelled where they cross the plotted window)
 cor_vals <- c(0.95, 0.96, 0.97, 0.98, 0.99, 1.0)
-arc_df <- do.call(rbind, lapply(cor_vals, function(r) {
-  theta <- seq(0, acos(r) * 1.5, length.out = 50)
-  # extend arc to cover the range of sd_ratios
-  max_r <- 1.3
-  data.frame(x = max_r * cos(theta), y = max_r * sin(theta), r = r)
-}))
+cor_labels <- data.frame(r = c(0.97, 0.98, 0.99))
 
 # Draw arcs for SD ratio
 sd_vals <- c(0.9, 1.0, 1.1, 1.2)
@@ -214,6 +212,8 @@ p_taylor <- ggplot() +
                    xend = 1.25 * cos(acos(r)),
                    yend = 1.25 * sin(acos(r))),
                color = "grey80", linewidth = 0.3) +
+  geom_text(data = cor_labels, aes(x = 1.17 * r, y = 1.17 * sin(acos(r)), label = sprintf("r = %.2f", r)),
+            size = 2.4, color = "grey45", hjust = 0, nudge_x = 0.005) +
   # Reference point
   geom_point(data = ref_point, aes(x = x, y = y),
              shape = 8, size = 4, color = "black", stroke = 1.2) +
@@ -221,8 +221,8 @@ p_taylor <- ggplot() +
   geom_point(data = taylor_df,
              aes(x = x, y = y, color = dataset_label, shape = dataset_label),
              size = 2, alpha = 0.7) +
-  facet_wrap(~ region_label, ncol = 2) +
-  scale_color_manual(values = c("NARR" = "#377EB8", "MERRA2" = "#4DAF4A")) +
+  facet_wrap(~ region_label, ncol = 3) +
+  scale_color_manual(values = COLORS[c("NARR", "MERRA2")]) +
   scale_shape_manual(values = c(17, 15)) +
   coord_fixed(xlim = c(0.88, 1.22), ylim = c(0, 0.30)) +
   labs(x = expression("Standard deviation ratio " %*% " cos("*theta*")"),
@@ -233,8 +233,8 @@ p_taylor <- ggplot() +
   theme(legend.position = "bottom",
         strip.text = element_text(face = "bold"))
 
-ggsave(file.path(FIG_DIR, "fig_taylor_diagram.pdf"), p_taylor,
-       width = 9, height = 5, units = "in")
+save_fig(file.path(FIG_DIR, "fig_taylor_diagram.pdf"), p_taylor,
+       width = 12, height = 4.8, units = "in")
 cat("    Saved fig_taylor_diagram.pdf\n")
 
 cat("\nAll additional figures generated in:", FIG_DIR, "\n")

@@ -1,7 +1,37 @@
-"region","bandwidth","ERA5_signif","NARR_signif","nonsignif"
-"EAST",29,14,0,1
-"EAST",72,14,0,1
-"EAST",168,13,0,2
-"WEST",29,8,2,5
-"WEST",72,8,2,5
-"WEST",168,8,2,5
+comparison,variant,region,first_signif,second_signif,not_signif,n_ba
+era5_vs_merra2,"hourly, 29 h",east,15,0,0,15
+era5_vs_merra2,"hourly, 29 h",ercot,1,0,0,1
+era5_vs_merra2,"hourly, 29 h",west,14,0,1,15
+era5_vs_merra2,"hourly, 1 week",east,15,0,0,15
+era5_vs_merra2,"hourly, 1 week",ercot,1,0,0,1
+era5_vs_merra2,"hourly, 1 week",west,14,0,1,15
+era5_vs_merra2,"hourly, 2 weeks",east,15,0,0,15
+era5_vs_merra2,"hourly, 2 weeks",ercot,1,0,0,1
+era5_vs_merra2,"hourly, 2 weeks",west,14,0,1,15
+era5_vs_merra2,"hourly, 30 days",east,15,0,0,15
+era5_vs_merra2,"hourly, 30 days",ercot,1,0,0,1
+era5_vs_merra2,"hourly, 30 days",west,14,0,1,15
+era5_vs_merra2,daily means,east,15,0,0,15
+era5_vs_merra2,daily means,ercot,1,0,0,1
+era5_vs_merra2,daily means,west,14,0,1,15
+era5_vs_merra2,weekly means (main),east,15,0,0,15
+era5_vs_merra2,weekly means (main),ercot,1,0,0,1
+era5_vs_merra2,weekly means (main),west,13,0,2,15
+era5_vs_narr,"hourly, 29 h",east,15,0,0,15
+era5_vs_narr,"hourly, 29 h",ercot,1,0,0,1
+era5_vs_narr,"hourly, 29 h",west,11,2,2,15
+era5_vs_narr,"hourly, 1 week",east,15,0,0,15
+era5_vs_narr,"hourly, 1 week",ercot,1,0,0,1
+era5_vs_narr,"hourly, 1 week",west,11,0,4,15
+era5_vs_narr,"hourly, 2 weeks",east,15,0,0,15
+era5_vs_narr,"hourly, 2 weeks",ercot,1,0,0,1
+era5_vs_narr,"hourly, 2 weeks",west,10,0,5,15
+era5_vs_narr,"hourly, 30 days",east,15,0,0,15
+era5_vs_narr,"hourly, 30 days",ercot,1,0,0,1
+era5_vs_narr,"hourly, 30 days",west,10,0,5,15
+era5_vs_narr,daily means,east,15,0,0,15
+era5_vs_narr,daily means,ercot,1,0,0,1
+era5_vs_narr,daily means,west,11,0,4,15
+era5_vs_narr,weekly means (main),east,15,0,0,15
+era5_vs_narr,weekly means (main),ercot,1,0,0,1
+era5_vs_narr,weekly means (main),west,10,0,5,15

@@ -59,8 +59,8 @@ build_ba_table <- function(ids_15, ids_all, crosswalk) {
 
     if (nrow(matched) > 0) {
       codes <- paste(sort(matched$ba), collapse = ", ")
-      primary <- matched$eia_name[1]
-      region_label <- matched$region[1]
+      primary <- matched$eia_name[1]   # name of the first constituent in the crosswalk
+      region_label <- paste(sort(unique(matched$region)), collapse = ", ")   # every constituent's region
     } else {
       codes <- paste("id:", paste(eia_ids, collapse = ","))
       primary <- "Unknown"

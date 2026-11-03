@@ -1,7 +1,10 @@
 # 04_diebold_mariano.R
 # Diebold-Mariano tests for statistical significance of forecast differences
-# Tests whether R² differences between datasets are statistically significant
-# Prerequisites: Run 01_load_data.R first
+# Tests whether held-out squared errors differ between datasets. The hourly loss
+# differential is averaged within calendar weeks and the test uses a Newey-West
+# variance of the weekly means (see dm_test in functions.R); 04b reports the
+# hourly-HAC and daily-mean variants.
+# Prerequisites: Run 01_load_data.R and 01b_align_samples.R first
 # ============================================================
 
 # Locate code/ whether this file is source()d or run with Rscript (any working directory)

@@ -70,8 +70,8 @@ STAGE2_ONLY <- Sys.getenv("CH3_PERTURB_STAGE2_ONLY", unset = "0") == "1"
 
 THRESHOLDS    <- c(18, 17, 16)   # baseline, +1 degC, +2 degC
 PERTURBATIONS <- c(1, 2)
-TOL_MEAN <- 0.01    # degree-hours: mean |reconstructed - original| per product x region
-TOL_MAX  <- 0.10    # degree-hours: max  |reconstructed - original| per product x region
+TOL_MEAN <- 0.01    # degree-hours: mean |reconstructed - original| per BA (ERA5-Land)
+TOL_MAX  <- 0.10    # degree-hours: max  |reconstructed - original| per BA (ERA5-Land)
 SF_MAP   <- c(east = "e.15", west = "w.15", ercot = "m.t")
 DATASETS <- c("era5", "narr", "merra2")
 DH_COLS  <- as.vector(outer(c("cdh_", "hdh_"), THRESHOLDS, paste0))
@@ -99,6 +99,8 @@ if (length(stale)) {
   cat(sprintf("Removed %d stale publication output(s) from a previous run.\n", length(stale)))
 }
 invisible(file.remove(list.files(STAGE_DIR, full.names = TRUE)))
+VALID_FILE <- file.path(TABLE_DIR, "perturbation_validation.csv")
+if (file.exists(VALID_FILE)) invisible(file.remove(VALID_FILE))   # rewritten by this run's gate
 
 # ============================================================
 # Helpers
@@ -155,7 +157,8 @@ rm(temp_merra2); gc()
 # Part B: NARR — saved cell-level temperatures (spline-interpolated hourly, degC)
 # ============================================================
 cat("\n--- Part B: NARR (cell-level data) ---\n")
-temp_narr <- readRDS(CELL_FILES$narr_temp)
+temp_narr <- setalloccol(readRDS(CELL_FILES$narr_temp))
+temp_narr[, date_time := date_time - 3600]   # archived NARR stamps are one hour late (see 01_load_data.R)
 temp_narr <- temp_narr[data.table::year(date_time) %in% 2016:2018]
 pop_narr  <- as.data.table(readRDS(CELL_FILES$narr_pop))[sf %in% SF_MAP]
 pop_narr  <- normalize_ercot_id(pop_narr)
@@ -256,20 +259,29 @@ cat(sprintf("  Saved intermediate BA degree hours (unvalidated input to the gate
 # ============================================================
 cat("\n--- Part D: Validating baseline reconstruction ---\n")
 
+# NARR and MERRA2 are rebuilt from the cells and weights of the original pipeline, so they must
+# match to machine precision; ERA5-Land weights are rebuilt on another grid (TOL_MEAN, TOL_MAX).
+# Tolerances apply to every BA (CDH and HDH errors pooled within the BA).
+tol_for <- function(ds) if (ds == "era5") c(mean = TOL_MEAN, max = TOL_MAX) else c(mean = 1e-9, max = 1e-9)
+
 validate_one <- function(ds, reg) {
   orig <- ALL_DATA[[reg]][[ds]][, .(ID = as.integer(sf_id), date_time, cdh_18, hdh_18)]
   rec  <- ba_recon[[ds]][sf == SF_MAP[[reg]], .(ID, date_time, cdh_18, hdh_18)]
   m <- merge(orig, rec, by = c("ID", "date_time"), suffixes = c("_orig", "_rec"))
   err <- c(abs(m$cdh_18_rec - m$cdh_18_orig), abs(m$hdh_18_rec - m$hdh_18_orig))
+  by_ba <- m[, .(e = c(abs(cdh_18_rec - cdh_18_orig), abs(hdh_18_rec - hdh_18_orig))), by = ID][
+    , .(mean_e = mean(e), max_e = max(e)), by = ID]
+  tol <- tol_for(ds)
   out <- data.table(
     dataset = ds, region = reg,
     n_ba_orig = uniqueN(orig$ID), n_ba_recon = uniqueN(rec$ID),
     ids_match = identical(sort(unique(orig$ID)), sort(unique(rec$ID))),
     n_hours_orig = nrow(orig), n_hours_matched = nrow(m),
-    mean_abs_err = mean(err), max_abs_err = max(err)
+    mean_abs_err = mean(err), max_abs_err = max(err),
+    max_ba_mean_err = max(by_ba$mean_e), tol_mean = tol[["mean"]], tol_max = tol[["max"]]
   )
   out[, coverage_ok := n_hours_matched == n_hours_orig]
-  out[, tol_ok := mean_abs_err <= TOL_MEAN & max_abs_err <= TOL_MAX]
+  out[, tol_ok := all(by_ba$mean_e <= tol[["mean"]]) & all(by_ba$max_e <= tol[["max"]])]
   out[, pass := ids_match & coverage_ok & tol_ok]
   out
 }
@@ -280,8 +292,8 @@ for (j in seq_len(nrow(validation))) with(validation[j], cat(sprintf(
   "  %-6s %-5s: BAs %d/%d (ids %s), hours %d/%d, mean|err|=%.2e, max|err|=%.2e -> %s\n",
   toupper(dataset), toupper(region), n_ba_recon, n_ba_orig, ids_match,
   n_hours_matched, n_hours_orig, mean_abs_err, max_abs_err, if (pass) "PASS" else "FAIL")))
-validation[, `:=`(tol_mean = TOL_MEAN, tol_max = TOL_MAX, run_time = format(Sys.time(), "%Y-%m-%d %H:%M"))]
-fwrite(validation, file.path(TABLE_DIR, "perturbation_validation.csv"))   # always kept, also on failure
+validation[, run_time := format(Sys.time(), "%Y-%m-%d %H:%M")]
+fwrite(validation, VALID_FILE)   # always kept, also on failure
 
 n_ba_total <- validation[, sum(n_ba_recon[ids_match]), by = dataset][, V1]
 if (!all(validation$pass) || !all(n_ba_total == 31)) {
@@ -509,8 +521,8 @@ tex <- c(
          "cell-level temperatures, then population-weighted to the BA level with the same cells and weights ",
          "as the unperturbed baseline. Columns 4--7 are percentage changes in predicted demand averaged ",
          "with equal BA weights; the last column is the percentage change in the summed predicted summer ",
-         "demand of the region's BAs. Peak hours are the top 1\\% of observed demand per BA, held fixed ",
-         "across products.}"),
+         "demand of the region's BAs. Summer is June--August and winter December--February, in local time; ",
+         "peak hours are the top 1\\% of observed demand per BA, held fixed across products.}"),
   "\\label{tab:perturbation}",
   "\\footnotesize",
   "\\begin{tabular}{lllrrrrr}",
@@ -621,8 +633,9 @@ dot_panel <- function(yvar, ylab) {
   ggplot(plot_df, aes(x = x_key, y = .data[[yvar]], color = dataset)) +
     geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.3) +
     geom_point(size = 2, position = position_dodge(width = 0.5)) +
-    facet_wrap(~region, scales = "free_x", nrow = 1) +
+    facet_grid(~region, scales = "free_x", space = "free_x") +
     scale_x_discrete(labels = function(x) sub("^.* ", "", x)) +
+    scale_color_manual(values = COLORS) +   # same dataset colours as the other figures
     labs(x = "Balancing authority (ordered by cross-product spread within region)", y = ylab, color = "Dataset") +
     theme_minimal(base_size = 11) +
     theme(legend.position = "bottom", panel.grid.minor = element_blank())
@@ -630,9 +643,9 @@ dot_panel <- function(yvar, ylab) {
 p_combined <- dot_panel("pct_summer", "% change in summer demand (+1°C)") /
   dot_panel("pct_peak", "% change in peak-hour demand (+1°C)") +
   plot_layout(guides = "collect") & theme(legend.position = "bottom")
-ggsave(staged(file.path(FIG_DIR, "fig_perturbation_sensitivity.pdf")), p_combined, width = 10, height = 8)
+save_fig(staged(file.path(FIG_DIR, "fig_perturbation_sensitivity.pdf")), p_combined, width = 10, height = 8)
 
 # --- Promote staged outputs to their final locations ---
 for (f in FINAL_FILES) stopifnot(file.exists(staged(f)))
-for (f in FINAL_FILES) invisible(file.rename(staged(f), f))
+stopifnot(all(file.rename(staged(FINAL_FILES), FINAL_FILES)))
 cat(sprintf("\nPromoted %d outputs from staging. Perturbation analysis complete.\n", length(FINAL_FILES)))

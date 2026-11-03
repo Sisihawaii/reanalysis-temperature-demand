@@ -158,6 +158,42 @@ for (reg in regions) {
 }
 
 # ============================================================
+# 2b. Sensitivity to the reference temperature that defines the regimes:
+#     each product's own temperature and the three-product mean
+# ============================================================
+cat("\n=== Regime results by reference temperature (held-out) ===\n")
+
+ref_results <- list()
+for (reg in regions) {
+  for (i in 1:N_BA) {
+    ba  <- lapply(setNames(datasets, datasets), function(ds) ALL_DATA[[reg]][[ds]][sf_id == i])
+    res <- lapply(ba, function(d) heldout_resid(d, WEATHER_FORMULA, YEARS)$resid)   # same row order as ba
+    refs <- list(era5 = ba$era5$temp, narr = ba$narr$temp, merra2 = ba$merra2$temp,
+                 mean3 = (ba$era5$temp + ba$narr$temp + ba$merra2$temp) / 3)
+    for (rf in names(refs)) {
+      idx <- list(cold = refs[[rf]] < COLD_THRESHOLD,
+                  mild = refs[[rf]] >= COLD_THRESHOLD & refs[[rf]] <= HEAT_THRESHOLD,
+                  hot  = refs[[rf]] > HEAT_THRESHOLD)
+      for (rg in names(idx)) {
+        n <- sum(idx[[rg]])
+        rmse <- sapply(res, function(r) if (n > 10) sqrt(mean(r[idx[[rg]]]^2)) else NA_real_)
+        ref_results[[length(ref_results) + 1]] <- data.table(
+          region = reg, BA = i, reference = rf, regime = rg, n_hours = n,
+          era5_minus_narr = rmse[["era5"]] - rmse[["narr"]],
+          era5_minus_merra2 = rmse[["era5"]] - rmse[["merra2"]])
+      }
+    }
+  }
+}
+ref_df <- rbindlist(ref_results)
+ref_summary <- ref_df[, .(n_ba = sum(!is.na(era5_minus_narr)),
+                          ERA5_minus_NARR = mean(era5_minus_narr, na.rm = TRUE),
+                          ERA5_minus_MERRA2 = mean(era5_minus_merra2, na.rm = TRUE)),
+                      by = .(region, reference, regime)]
+print(ref_summary, digits = 3)
+fwrite(ref_summary, file.path(TABLE_DIR, "extreme_temp_reference_sensitivity.csv"))
+
+# ============================================================
 # 3. Extreme quantile analysis (top/bottom 5% of ERA5 temperatures)
 # ============================================================
 cat("\n=== Extreme Quantile Analysis (top/bottom 5%, ERA5 reference) ===\n")
@@ -264,7 +300,7 @@ fig_extreme <- ggplot(regime_avg,
   THEME_PUB +
   theme(legend.position = "bottom")
 
-ggsave(file.path(FIG_DIR, "fig_extreme_temp_rmse.pdf"), fig_extreme,
+save_fig(file.path(FIG_DIR, "fig_extreme_temp_rmse.pdf"), fig_extreme,
        width = 9, height = 5, units = "in")
 cat("  Saved fig_extreme_temp_rmse.pdf\n")
 

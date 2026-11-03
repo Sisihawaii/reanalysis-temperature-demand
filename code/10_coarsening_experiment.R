@@ -1,6 +1,9 @@
 # 10_coarsening_experiment.R
 # ERA5-Land coarsening experiment: regrid from 0.1° to 0.3° (~NARR resolution)
-# Tests whether spatial resolution explains the ERA5-Land > NARR performance ranking
+# Output-grid sensitivity: tests whether the spatial detail of the ERA5-Land
+# temperature field contributes to its advantage. All arms use the same population
+# surface (summed to ~0.27° and interpolated onto each grid), so only the
+# temperature grid varies.
 #
 # Pipeline:
 #   1. Read coarsened ERA5-Land monthly NetCDF files (0.3° resolution)
@@ -14,6 +17,7 @@
 #   - Run code/preprocessing/6_era5land_python/download_era5land.py (monthly NC files, 2016-2018)
 #   - Run code/preprocessing/6_era5land_python/coarsen_era5land.py 3 (coarsens to 0.3°)
 #   - Run 01_load_data.R and 01b_align_samples.R
+#   - Run 10c_native_control.R (its native-resolution results are read below)
 #
 # Paths (all defined in 00_setup.R; see data/README.md):
 #   coarsened ERA5-Land NetCDFs: COARSEN3X_DIR (env CH3_COARSEN3X_DIR)
@@ -41,12 +45,10 @@ library(sf)
 library(ncdf4)
 
 cat("=== ERA5-Land Coarsening Experiment ===\n")
-cat("Testing whether spatial resolution explains ERA5-Land's advantage over NARR\n\n")
+cat("Testing whether ERA5-Land's output-grid detail contributes to its advantage over NARR\n\n")
 
 # --- Configuration ---
-# Run both coarsening levels: 3x (0.3°, ~NARR) and 5x (0.5°, ~MERRA2)
-COARSEN_FACTORS <- c(3, 5)
-COARSEN_LABELS  <- c("coarse_narr", "coarse_merra2")  # labels for output
+# This script runs the 3x level (0.3°, ~NARR); 10b runs 5x (0.5°, ~MERRA2)
 COARSEN_DIR   <- COARSEN3X_DIR   # from 00_setup.R; POP_FILE, SHAPE_FILES and DATA_PATHS likewise
 
 nc_files <- sort(list.files(COARSEN_DIR, pattern = "\\.nc$", full.names = TRUE))
@@ -241,6 +243,7 @@ cat("\n--- Step 7: Merging with demand data ---\n")
 
 demand_e15 <- readRDS(DATA_PATHS$demand_east)
 demand_w15 <- readRDS(DATA_PATHS$demand_west)
+demand_w15 <- set_local_time(as.data.table(demand_w15), 1, "America/Denver")   # El Paso: Mountain time, as in 01_load_data.R
 
 # Function to build DW file (matches original 3_regression.R)
 build_DW <- function(demand_dt, wdh_dt, sf_label) {

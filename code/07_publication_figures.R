@@ -32,13 +32,9 @@ insample <- readRDS(file.path(OUT_DIR, "insample_results.RDS"))
 # ============================================================
 cat("  Figure 1: Temperature histograms...\n")
 
-ALL_DATA <- readRDS(file.path(OUT_DIR, "all_data.RDS"))
+ALL_DATA <- readRDS(file.path(OUT_DIR, "all_data_aligned.RDS"))
 
-# Combine CDH from all datasets for East IC BA1 as example
-ba1_era5   <- ALL_DATA$east$era5[sf_id == 1, .(temp = (cdh_18 + 18 * (cdh_18 > 0)) - (hdh_18 - 18 * (hdh_18 > 0)),
-                                                 cdh_18, hdh_18, dataset = "ERA5-Land")]
-# Approximate temperature from CDH/HDH: temp ≈ 18 + cdh_18 if cdh>0, 18 - hdh_18 if hdh>0
-# Use the temp column if available
+# East IC, all BA-hours pooled (not used in the paper; Figure 1 there is 01c's fig_temp_density)
 if ("temp" %in% names(ALL_DATA$east$era5)) {
   temp_era5  <- ALL_DATA$east$era5[, .(temp, dataset = "ERA5-Land")]
   temp_narr  <- ALL_DATA$east$narr[, .(temp, dataset = "NARR")]
@@ -57,7 +53,7 @@ if ("temp" %in% names(ALL_DATA$east$era5)) {
     THEME_PUB +
     theme(legend.position = c(0.15, 0.85))
 
-  ggsave(file.path(FIG_DIR, "fig1_temp_distribution.pdf"), fig1,
+  save_fig(file.path(FIG_DIR, "fig1_temp_distribution.pdf"), fig1,
          width = 8, height = 5, units = "in")
   cat("    Saved fig1_temp_distribution.pdf\n")
 } else {
@@ -65,9 +61,9 @@ if ("temp" %in% names(ALL_DATA$east$era5)) {
 }
 
 # ============================================================
-# Figure 2: R² comparison bar charts (East IC + ERCOT)
+# Figure 2: R² comparison bar charts (East IC)
 # ============================================================
-cat("  Figure 2: R² comparison (East + ERCOT)...\n")
+cat("  Figure 2: R² comparison (East)...\n")
 
 build_r2_plot_data <- function(region, model_col) {
   era5_r2   <- insample[[paste(region, "era5", sep="_")]]$adjr2[, model_col]
@@ -119,7 +115,7 @@ p2b <- ggplot(plot_east_w, aes(x = reorder(as.factor(BA), diff_max), y = R2, col
 
 fig2_east <- p2a + p2b + plot_layout(widths = c(1, 2))
 
-ggsave(file.path(FIG_DIR, "fig2_r2_east_weather.pdf"), fig2_east,
+save_fig(file.path(FIG_DIR, "fig2_r2_east_weather.pdf"), fig2_east,
        width = 12, height = 7, units = "in")
 cat("    Saved fig2_r2_east_weather.pdf\n")
 
@@ -160,7 +156,7 @@ p3b <- ggplot(plot_west_w, aes(x = reorder(as.factor(BA), diff_max), y = R2, col
 
 fig3_west <- p3a + p3b + plot_layout(widths = c(1, 2))
 
-ggsave(file.path(FIG_DIR, "fig3_r2_west_weather.pdf"), fig3_west,
+save_fig(file.path(FIG_DIR, "fig3_r2_west_weather.pdf"), fig3_west,
        width = 12, height = 7, units = "in")
 cat("    Saved fig3_r2_west_weather.pdf\n")
 
@@ -190,7 +186,7 @@ p4b <- ggplot(plot_west_c, aes(x = reorder(as.factor(BA), diff_max), y = R2, col
 
 fig4 <- p4a + p4b
 
-ggsave(file.path(FIG_DIR, "fig4_r2_climate_model.pdf"), fig4,
+save_fig(file.path(FIG_DIR, "fig4_r2_climate_model.pdf"), fig4,
        width = 12, height = 7, units = "in")
 cat("    Saved fig4_r2_climate_model.pdf\n")
 
@@ -223,7 +219,7 @@ if (file.exists(file.path(OUT_DIR, "seasonal_results.RDS"))) {
     THEME_PUB +
     theme(panel.grid = element_blank())
 
-  ggsave(file.path(FIG_DIR, "fig5_seasonal_heatmap.pdf"), fig5,
+  save_fig(file.path(FIG_DIR, "fig5_seasonal_heatmap.pdf"), fig5,
          width = 8, height = 4, units = "in")
   cat("    Saved fig5_seasonal_heatmap.pdf\n")
 }
@@ -265,7 +261,7 @@ fig6 <- ggplot(res_r2_long, aes(x = Resolution_km, y = R2, color = Region, shape
        title = "Relationship Between Dataset Resolution and Model Fit") +
   THEME_PUB
 
-ggsave(file.path(FIG_DIR, "fig6_resolution_vs_r2.pdf"), fig6,
+save_fig(file.path(FIG_DIR, "fig6_resolution_vs_r2.pdf"), fig6,
        width = 7, height = 5, units = "in")
 cat("    Saved fig6_resolution_vs_r2.pdf\n")
 
@@ -286,22 +282,25 @@ if (file.exists(file.path(OUT_DIR, "dm_results.RDS"))) {
     dm_west$region <- "West"
     dm_combined <- rbind(dm_east, dm_west)
     dm_combined$signif_color <- ifelse(dm_combined$p_value < 0.05, "Significant", "Not significant")
+    # Sort the bars within each panel by that panel's own statistics
+    dm_combined$ba_key <- reorder(paste(dm_combined$region, dm_combined$BA), dm_combined$test_stat)
+    dm_ercot <- dm_results$ercot_weather_era5_vs_narr
 
-    fig7 <- ggplot(dm_combined, aes(x = reorder(as.factor(BA), test_stat),
-                                     y = test_stat, fill = signif_color)) +
-      geom_bar(stat = "identity", alpha = 0.7) +
+    fig7 <- ggplot(dm_combined, aes(x = test_stat, y = ba_key, fill = signif_color)) +
+      geom_col(alpha = 0.7) +
       facet_wrap(~region, scales = "free_y") +
-      coord_flip() +
-      geom_hline(yintercept = c(-1.96, 1.96), linetype = "dashed", color = "grey50") +
+      scale_y_discrete(labels = function(x) sub("^\\S+ ", "", x)) +
+      geom_vline(xintercept = c(-1.96, 1.96), linetype = "dashed", color = "grey50") +
       scale_fill_manual(values = c("Significant" = "#E41A1C", "Not significant" = "grey70")) +
-      labs(x = "BA", y = "DM Test Statistic",
-           title = "Diebold-Mariano Test: ERA5-Land vs. NARR",
-           subtitle = "Negative = ERA5-Land has lower forecast errors. Dashed lines = 5% significance.",
+      labs(y = "BA", x = "DM Test Statistic",
+           title = "Diebold-Mariano Test: ERA5-Land vs. NARR (weekly mean loss differentials)",
+           subtitle = sprintf("Negative = ERA5-Land has lower forecast errors. Dashed lines = 5%% significance. ERCOT (one BA, not shown): %.2f.",
+                              dm_ercot$test_stat),
            fill = "") +
       THEME_PUB +
       theme(legend.position = "bottom")
 
-    ggsave(file.path(FIG_DIR, "fig7_dm_test.pdf"), fig7,
+    save_fig(file.path(FIG_DIR, "fig7_dm_test.pdf"), fig7,
            width = 12, height = 7, units = "in")
     cat("    Saved fig7_dm_test.pdf\n")
   }

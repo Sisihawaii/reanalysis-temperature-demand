@@ -6,6 +6,57 @@ This file tracks all edits made to convert Chapter 3 from dissertation format to
 
 ## [Unreleased]
 
+### 2026-11-02 — Code review fixes
+
+A review of all 22 analysis scripts, with every significant finding verified, found two data errors in the archived inputs, a significance test that understated uncertainty, and a set of presentation and documentation problems. All are fixed. The full pipeline was rerun (`bash run_all.sh all`, 147 minutes, no errors) and every number in the paper updated.
+
+- **NARR time stamps (data error).** The archived NARR series, both the BA files and `cells/narr_temp_by_cell.RDS`, are stored one hour late. Three checks show this:
+  - re-interpolating from the 01, 04, …, 22 UTC hours reproduces the series to 1e-9 °C in all 31 BAs, while NARR's analyses are at 00, 03, …, 21;
+  - the series ends at 22:00 UTC on 2018-12-31, one hour after the last analysis in the raw file;
+  - its hourly changes line up with ERA5-Land's at a one-hour lag (MERRA2's at none).
+
+  A one-hour-old temperature fits demand better, so the error flattered NARR. `01_load_data.R` and script 11 now move NARR one hour earlier. `01_load_data.R` also stops unless every product's hour-to-hour temperature changes line up with ERA5-Land's at lag 0.
+- **El Paso Electric (West BA 1)** had its local-time columns in Central time, the zone of its polygon centroid. They are now recomputed in Mountain time by `set_local_time()` in `functions.R`, in 01 and in 10, 10b and 10c.
+- **Diebold-Mariano tests.** The hourly loss differential is strongly autocorrelated: for ERA5-Land vs. NARR, the median autocorrelation is 0.89 at one hour, 0.39 at one day and 0.11 at one week. The 29-hour Newey-West window therefore understated uncertainty.
+  - The main test now averages the loss differential within calendar weeks and uses a Newey-West variance of the weekly means (bandwidth 4 weeks).
+  - 04b reports the hourly 29-hour, 1-week, 2-week and 30-day variants and daily means, and writes `dm_loss_autocorrelation.csv`.
+- **Results after the fixes** (old values in brackets):
+  - **Held-out fit:** ERA5-Land best in 28 of 31 BAs [25]; RMSE 9.8% / 3.4% / 17.7% below NARR's [5.7 / 2.0 / 13.6]; East illustration about 150 MWh per BA-hour [85].
+  - **In-sample fit:** ERA5-Land highest in all 15 Western BAs [NARR led in 5]; East NARR average 0.909 [0.917, which was also a rounding error for 0.916].
+  - **DM tests (weekly):** ERA5-Land significantly better than NARR in 26 of 31 BAs (15 East, 10 West, ERCOT) and NARR in none [23 and 2 with the 29-hour window]; Benjamini-Hochberg keeps 25 of 26.
+  - **Temperature comparison:** ERA5-Land–NARR correlations 0.989 / 0.988 / 0.986 [0.984]; mean absolute differences 1.1 / 1.3 / 1.3 °C [1.3 / 1.5]. ERCOT is now included.
+  - **Warming responses:** +1°C summer spreads 0.50 / 0.37 / 0.63 points [0.38 / 0.43 / 0.51]; +2°C spreads 1.04 / 0.76 / 1.29. The orderings are unchanged: ERA5-Land largest in the East and ERCOT, NARR in the West. ERA5-Land's CDH coefficient now exceeds NARR's in all 15 Eastern BAs [14]. Paired ERA5-Land − NARR differences: +0.50 East, −0.09 West [+0.38, −0.15].
+  - **NARR vs MERRA2:** NARR's lead is narrow. MERRA2 matches or exceeds NARR in ERCOT's climate model and has lower average held-out RMSE in the Eastern spring and the ERCOT summer; the Discussion says so.
+  - **Optimal splines:** same sign as the fixed specification in 15/15 East and 14/15 West; marginal weather contribution for NARR 65.1% East and 45.5% West [68.1, 47.9].
+  - **Spline grid:** now all 15 Eastern BAs × 25 combinations; ERA5-Land is ahead in all 375 [the earlier single-BA grid, of the smallest BA, had 5 negatives].
+  - **Extreme temperatures:** East cold −0.011, mild and hot −0.007, West hot −0.005. A new robustness sentence defines the regimes by other products' temperatures and by the three-product mean (`extreme_temp_reference_sensitivity.csv`).
+  - **Coarsening:** the ERA5-Land arms are unchanged; against NARR the 0.3° arm wins 11 of 15 Western BAs [10], native 12 [9]. The gaps are restated against NARR (0.3°) and MERRA2 (0.5°).
+- **Text corrections:**
+  - the population weighting is described accurately: counts summed over 32 × 32 blocks (about 0.27°) and interpolated bilinearly onto each grid;
+  - the coarsening conclusion is qualified, since all arms share that population surface;
+  - Figure 1's caption now says pooled BA-hours;
+  - season definitions are added, and Table 8's caption gives the summer and winter months;
+  - the tuning of the optimal splines on NARR-based data is disclosed;
+  - the reconstruction-error bound now says CDH and HDH pooled;
+  - peak-hour spreads are stated instead of "similar".
+- **Figures and tables:**
+  - fonts are embedded (the default `pdf()` device left Helvetica and Symbol unembedded), via `save_fig()` with `cairo_pdf`;
+  - Figure 9 uses the standard dataset colours;
+  - Figure 5's bars are sorted within each panel, with the ERCOT statistic in the subtitle;
+  - Figure 11 has one legend;
+  - the correlation heatmap says "ERA5-Land", and the seasonal heatmap keeps signs on values that round to zero;
+  - the Taylor diagram gains an ERCOT panel and labelled correlation rays;
+  - Table 9 lists every constituent's region;
+  - the coarsening table prints minus signs.
+- **Code safety:**
+  - 01b checks that the three products' rows line up;
+  - script 11's gate checks every BA, with tolerances of 1e-9 for NARR and MERRA2, and deletes a stale validation file at start-up;
+  - the Table 6 code stops on missing results instead of printing hard-coded ERCOT counts, and counts wins explicitly;
+  - script 03 prints the held-out numbers quoted in the paper;
+  - an always-true check (08) and dead code (07) are removed;
+  - the coarsening Python script skips only up-to-date outputs.
+- **Paper:** 41 pages. The abstract was trimmed so the JEL codes stay on page 1.
+
 ### 2026-11-02 — Eighth-pass review
 
 The review found no numerical mismatch; its three requested changes and one polish item are done:

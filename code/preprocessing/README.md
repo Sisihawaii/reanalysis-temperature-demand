@@ -12,7 +12,8 @@ record of how the inputs were made, not a push-button pipeline; the runnable,
 path-parametrised analysis starts at `code/00_setup.R` from the archived
 inputs. The only edited files are the two Python scripts in
 `6_era5land_python/`, whose data directory now comes from `CH3_ERA5LAND_DIR`
-(default `data/era5land/`).
+(default `data/era5land/`); the coarsening script also re-coarsens files whose
+input is newer than its output and lists only `.nc` files.
 
 ## Pipeline
 
@@ -25,7 +26,7 @@ inputs. The only edited files are the two Python scripts in
 | 1 | `1_reprojSF_all.R` | aggregated 15-region shapefiles, `ercot.shp` | lon/lat (WGS84) copies (→ `shapefiles/`) | Reprojection to the ERA5-Land grid CRS; the copies used by scripts 07b and 10–11 |
 | 1 | `1_reprojSF_merra2.R` | same | MERRA2-CRS copies | Used by `2_temp_pop_merra2.R` |
 | 2 | `2_demand/2. data_cleaning.R` | per-BA CSVs of *EIA_Cleaned_Hourly_Electricity_Demand_Data* v1.1 (Ruggles et al. 2020), `eia_sf_match.tsv`, `ids/` | `demand15e_new.RDS`, `demand15w_new.RDS` (→ `ba_inputs/`), `detz_ercot_new.RDS` | Sums `cleaned demand (MW)` over the constituent BAs of each region, assigns each region the time zone of its polygon centroid (`lutz`), builds local-time calendar fields and `trend` |
-| 3 | `3_weather_to_ba/2_temp_pop.R` | NARR `air.2m.*.nc`, `uspop10.tif`, LCC shapefiles | `popweight.RDS` (→ `cells/narr_popweight.RDS`), `temp_by_cell.RDS` (→ `cells/narr_temp_by_cell.RDS`), `wdh_by_ba.RDS` | Population weights per cell (SEDAC grid aggregated ×32); 3-hourly NARR interpolated to hourly per cell with a cubic spline (`zoo::na.spline`); CDH/HDH per cell; population-weighted mean per BA-hour |
+| 3 | `3_weather_to_ba/2_temp_pop.R` | NARR `air.2m.*.nc`, `uspop10.tif`, LCC shapefiles | `popweight.RDS` (→ `cells/narr_popweight.RDS`), `temp_by_cell.RDS` (→ `cells/narr_temp_by_cell.RDS`), `wdh_by_ba.RDS` | Population weights per cell: the SEDAC counts are summed over 32 × 32 blocks (about 0.27°) and interpolated bilinearly onto the weather grid (`projectRaster`), times the share of each cell inside the BA; 3-hourly NARR interpolated to hourly per cell with a cubic spline (`zoo::na.spline`), but stored one hour late (see *Known gaps*); CDH/HDH per cell; population-weighted mean per BA-hour |
 | 3 | `2_temp_pop_kaholo.R` | daily ERA5-Land 2 m temperature files from the CDS, `uspop10.tif`, lon/lat shapefiles; NARR `temp_by_cell.RDS` | ERA5-Land `popweight.RDS`, `temp_by_cell1/2.RDS`, `clima_avg.RDS`, `wdh_clim.RDS`; `wdh_clim_narr.RDS` | Same as above for ERA5-Land, adding the 2016–2018 cell-level climate norms (`climH`, `climC`); recomputes the NARR BA series with the norms |
 | 3 | `2_temp_pop_merra2.R` | MERRA-2 hourly 2 m temperature (`T2M`) files from NASA GES DISC, `uspop10.tif`, MERRA2-CRS shapefiles | `popweight.RDS` (→ `cells/merra2_popweight.RDS`), `temp_by_cell.RDS` (→ `cells/merra2_temp_by_cell.RDS`), `clima_avg.RDS`, `wdh_clim.RDS` | Same for MERRA2 |
 | 4 | `4_combine_demand_weather/3_regression.R` (lines 1–150) | `wdh_clim.RDS`, `wdh_clim_narr.RDS`, `demand15{e,w}_new.RDS` | `DWe15_era5.RDS`, `DWw15_era5.RDS`, `DWe15_narr.RDS`, `DWw15_narr.RDS` (→ `ba_inputs/`) | Merges demand and BA weather by UTC hour, keeps 2016–2018, adds `trend1`, `yhour`; the rest of the file is dissertation regressions (`functions.R` is its helper) |
@@ -36,6 +37,19 @@ inputs. The only edited files are the two Python scripts in
 | 6 | `coarsen_era5land.py N` | the monthly files | `data/era5land/coarsened_Nx/` | Unweighted N×N block mean (`xarray.coarsen`), used with N = 3 and 5 by scripts 10 and 10b |
 
 ## Known gaps
+
+- **The NARR series are stored one hour late.** NARR's 3-hourly analyses are
+  valid at 00, 03, …, 21 UTC, but the hourly NARR series built here pass exactly
+  through them at 01, 04, …, 22 UTC (in the BA files and in
+  `cells/narr_temp_by_cell.RDS`), and they end at 22:00 UTC on 2018-12-31. The
+  cause in the stage-3 time handling was not identified. `code/01_load_data.R`
+  and `code/11_perturbation_analysis.R` move every NARR value one hour earlier,
+  and `01_load_data.R` checks that all three products' hour-to-hour temperature
+  changes then line up at lag 0.
+- **West BA 1 (El Paso Electric) is in the wrong time zone.** Stage 2 assigned
+  it the time zone of its polygon centroid, which falls in Central time, but El
+  Paso observes Mountain time. Its local-time columns are recomputed in
+  `code/01_load_data.R` and in scripts 10–10c.
 
 - The scripts that downloaded the ERA5-Land daily files and the MERRA-2 files
   used in stage 3 were not preserved. For MERRA-2, the surviving file for

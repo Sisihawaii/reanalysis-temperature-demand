@@ -52,6 +52,11 @@ align_datasets <- function(era5, narr, merra2, region_label) {
   cat(sprintf("  %s: removed %d total obs to align samples\n",
               region_label, n_removed_total))
 
+  # Later scripts pair the products row by row, so the rows must line up exactly
+  setkey(era5, sf_id, date_time); setkey(narr, sf_id, date_time); setkey(merra2, sf_id, date_time)
+  keys <- function(dt) dt[, .(sf_id, date_time)]
+  stopifnot(!anyDuplicated(keys(era5)), identical(keys(era5), keys(narr)), identical(keys(era5), keys(merra2)))
+
   return(list(era5 = era5, narr = narr, merra2 = merra2))
 }
 
@@ -123,14 +128,9 @@ if (file.exists(DATA_PATHS$splines_west)) {
   print(SPLINES_OPT$west)
 }
 
-# For ERCOT, use the published optimal (from Chapter 1 code)
-# If not available, use the East average as reasonable default
-if (file.exists(DATA_PATHS$splines_east_opt)) {
-  ercot_opt <- readRDS(DATA_PATHS$splines_east_opt)
-  # Check if it contains ERCOT-specific info
-  cat("\n  ERCOT spline file structure:\n")
-  str(ercot_opt)
-}
+# There is no optimal set for ERCOT, so the optimal-spline comparison (02b) covers the
+# Eastern and Western Interconnects. (splines_east_opt.RDS in data/ba_inputs/ is an earlier
+# version of the East set and is not used.)
 
 # --- Save aligned data and spline info ---
 saveRDS(ALL_DATA_ALIGNED, file.path(OUT_DIR, "all_data_aligned.RDS"))

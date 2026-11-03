@@ -136,6 +136,7 @@ rm(temp.dt, pop.dt.split); gc()
 # --- Step 5: Merge demand, build DW ---
 demand_e15 <- readRDS(DATA_PATHS$demand_east)
 demand_w15 <- readRDS(DATA_PATHS$demand_west)
+demand_w15 <- set_local_time(as.data.table(demand_w15), 1, "America/Denver")   # El Paso: Mountain time, as in 01_load_data.R
 
 build_DW <- function(demand_dt, wdh_dt, sf_label) {
   wdh_sub <- wdh_dt[sf == sf_label]
@@ -299,7 +300,7 @@ cat("\n--- Generating table_coarsening_summary.tex ---\n")
 # Compute regional averages and BA-level stats
 avg <- function(reg, col) mean(results_5x[results_5x$region == reg, col], na.rm = TRUE)
 fmt_r2 <- function(x) sprintf("%.4f", x)
-fmt_dr2 <- function(x) sprintf("%+.5f", x)
+fmt_dr2 <- function(x) sprintf("$%+.5f$", x)   # math mode, so negatives get a minus sign
 
 # BA win counts
 c3x_vs_narr <- function(reg) {
