@@ -102,26 +102,24 @@ The reported results were produced with R 4.5.2 and: `tidyverse` 2.0.0, `data.ta
 - extended the robustness checks;
 - embedded the figure fonts.
 
-See `CHANGELOG.md`. In that run all nine reconstruction gates of script 11 passed, and the timing check in `01_load_data.R` found every product aligned with ERA5-Land at lag 0.
+See `CHANGELOG.md`. In that run all nine reconstruction gates of script 11 passed, and the timing check in `01_load_data.R` found every product aligned with ERA5-Land at lag 0. The from-scratch test below reproduced these outputs exactly.
 
-**From-scratch tests.** The package was last tested from scratch on 2026-10-29, before the code review, after the ERA5-Land weight rescaling (`01_load_data.R`):
-- The files that git would track were copied into an empty folder, and every output, including `paper.pdf`, was deleted.
+**From-scratch test.** The package was tested from scratch on 2026-11-03, after the code review, on commit `8d27633` (the head of `main` on GitHub):
+- The repository was cloned into an empty folder, and every output, including `paper.pdf`, was deleted.
 - The Zenodo archive was unzipped into `data/`, where all 32 SHA-256 checksums matched, and the ERA5-Land and cell-level files were linked in.
-- Scripts 00b–11 then all ran without errors with no `CH3_*` environment variable set.
-- The paper compiled from the regenerated outputs without errors, warnings or missing files.
+- With no `CH3_*` environment variable set, all 21 scripts (00_setup and 00b–11) ran without errors, in 147 minutes.
+- The paper compiled from the regenerated outputs without errors or warnings. Its text is identical to that of `paper.pdf` in this repository except the date on the title page.
 
-Compared with the outputs from before the rescaling, that test gave:
+Compared with the outputs in this repository:
 
 | Result | Files |
 |--------|------:|
-| Byte-identical | 19 |
-| Equal up to floating-point rounding (largest relative difference 3e-11): the model-fit, Diebold-Mariano, seasonal, robustness, temperature-correlation and coarsening results | 22 |
-| Identical except the embedded creation date (PDF figures) | 12 |
-| Identical except the xtable date comment | 9 |
-| Changed by the rescaling, as intended: ERA5-Land temperature levels (`temp_stats.csv`, `temp_bias.csv`, `temp_comparison.RDS`, `table_temp_summary.tex`, `fig1_temp_distribution.pdf`, `fig_temp_density.pdf`, `fig_temp_scatter_ba1.pdf`, `fig_taylor_diagram.pdf`); the extreme-temperature outputs (`extreme_temp_*`, `fig_extreme_temp_rmse.pdf`), where only the hour counts and RMSEs on either side of the 30°C cut-off and the quantile temperatures moved; and the eight perturbation outputs | 21 |
-| New (`era5land_weight_mass.csv`, `perturbation_decomposition.csv`, `perturbation_decomposition_summary.csv`, `table_perturbation_decomposition.tex`) | 4 |
+| Byte-identical, including every CSV and RDS output except the one below | 61 |
+| Identical except the run timestamp (`perturbation_validation.csv`) | 1 |
+| Identical except the xtable date comment | 10 |
+| Identical text and rendering (pixel-identical at 150 dpi), differing only in the embedded creation date (PDF figures) | 18 |
 
-An earlier test of the version before the rescaling (2026-10-28) reproduced that version's outputs exactly (byte-identical, or identical except embedded dates), and a second copy with only the Zenodo archive in `data/` ran `bash run_all.sh` from another working directory and reproduced the same core outputs.
+**Earlier tests.** From-scratch tests on 2026-10-28 and 2026-10-29 reproduced the outputs of the versions current then. A second copy with only the Zenodo archive in `data/` ran `bash run_all.sh` from another working directory (2026-10-28).
 
 ## Running Order
 
@@ -132,31 +130,31 @@ To run scripts one at a time, keep this order. Each script reads only outputs of
 | Script | Reads outputs of | Time (min) | Peak RAM (GB) |
 |--------|------------------|-----------:|--------------:|
 | `00b_ba_mapping.R` | — | <1 | 0.2 |
-| `01_load_data.R` | — | <1 | 0.8 |
-| `01b_align_samples.R` | 01 | <1 | 1.7 |
-| `01c_temp_comparison.R` | 01b | <1 | 1.3 |
+| `01_load_data.R` | — | <1 | 1.4 |
+| `01b_align_samples.R` | 01 | <1 | 1.9 |
+| `01c_temp_comparison.R` | 01b | <1 | 1.7 |
 | `02_insample_r2.R` | 01b | 2–3 | 2.2 |
-| `02b_optimal_splines_comparison.R` | 01b, 02 | 56–120 | 11.2 |
+| `02b_optimal_splines_comparison.R` | 01b, 02 | 56–120 | 11.8 |
 | `03_cross_validation.R` | 01b, 02 | 4–6 | 1.8 |
 | `04_diebold_mariano.R` | 01b | 7–11 | 2.4 |
-| `04b_dm_bandwidth_sensitivity.R` | 01b | 2 | 2.0 |
+| `04b_dm_bandwidth_sensitivity.R` | 01b | 2 | 2.2 |
 | `05_seasonal_analysis.R` | 01b | 2–3 | 1.7 |
 | `08_robustness.R` | 01b, 02 | 4 | 4.3 |
 | `08b_extreme_temp.R` | 01b | 5 | 1.9 |
 | `06_summary_tables.R` | 02, 03, 04, 05 | <1 | 0.2 |
-| `07_publication_figures.R` | 01, 02, 04, 05 | <1 | 0.9 |
-| `07b_ba_map.R` | 00b, 02 | <1 | 0.8 |
-| `09_additional_figures.R` | 01c, 03, 05, 08 | <1 | 0.2 |
-| `10c_native_control.R` | 01b | 28–83 | 15.1 |
+| `07_publication_figures.R` | 01, 02, 04, 05 | <1 | 1.0 |
+| `07b_ba_map.R` | 00b, 02 | <1 | 0.9 |
+| `09_additional_figures.R` | 01c, 03, 05, 08 | <1 | 0.3 |
+| `10c_native_control.R` | 01b | 28–83 | 16.0 |
 | `10_coarsening_experiment.R` | 01b, 10c | 5 | 32.7 |
-| `10b_coarsen_merra2_res.R` | 01b, 10, 10c | 4 | 13.7 |
-| `11_perturbation_analysis.R` | 01, 01b | 28–113 | 29.1 |
+| `10b_coarsen_merra2_res.R` | 01b, 10, 10c | 4 | 14.4 |
+| `11_perturbation_analysis.R` | 01, 01b | 27–113 | 29.1 |
 
-Times span the two clean-room tests and the full run of 2026-11-02 described under *Verification*. All were on an Apple M1 Max with 10 cores, 64 GB RAM and R 4.5.2, so the times are indicative:
-- The 2026-11-02 run, on an otherwise idle machine, took 147 minutes in total, including 84 minutes for the core analysis.
-- In the second clean-room test, a background system process used more than one core, which roughly doubled the time of the parallelized scripts (02b, 10c, 11).
+Times and peak RAM span the from-scratch tests of 2026-10-28, 2026-10-29 and 2026-11-03 and the full run of 2026-11-02 described under *Verification*. All were on an Apple M1 Max with 10 cores, 64 GB RAM and R 4.5.2, so they are indicative:
+- On an otherwise idle machine (2026-11-02 and 2026-11-03), the whole pipeline took 147 minutes, including 84 minutes for the core analysis.
+- In the 2026-10-29 test, a background system process used more than one core, which roughly doubled the time of the parallelized scripts (02b, 10c, 11).
 
-Peak RAM is the larger of the two clean-room runs; it was not measured in the 2026-11-02 run. Since the code review, 08 fits its 375-model spline grid in parallel on (cores − 2) workers, and 04b and 08b refit more models than the earlier versions whose memory is shown. The core analysis takes 1.4–2.5 hours and needs about 12 GB of RAM; the coarsening and perturbation scripts need up to about 33 GB.
+Peak RAM is the largest measured value. For 08, which fits its 375-model spline grid in parallel on (cores − 2) forked workers, it is that of the largest single process. The core analysis takes 1.4–2.5 hours and needs about 12 GB of RAM; the coarsening and perturbation scripts need up to about 33 GB.
 
 ### Coarsening experiment (scripts 10, 10b, 10c)
 

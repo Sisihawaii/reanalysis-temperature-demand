@@ -6,6 +6,17 @@ This file tracks all edits made to convert Chapter 3 from dissertation format to
 
 ## [Unreleased]
 
+### 2026-11-03 — From-scratch replication test after the code review
+
+- **Setup.** Commit `8d27633`, the head of `main` on GitHub, was cloned into an empty folder, and all outputs and `paper.pdf` were deleted. The Zenodo archive was unzipped into `data/` (all 32 SHA-256 checksums match), and the ERA5-Land and cell-level folders were linked in.
+- **Run.** With no `CH3_*` variables set, all 21 scripts ran without errors in 147 minutes, and the paper compiled without errors or warnings (41 pages, all fonts embedded).
+- **Comparison with the committed outputs** (90 files; none missing, none extra):
+  - 61 are byte-identical, including every CSV and RDS file except `perturbation_validation.csv`, which differs only in its run timestamp;
+  - 10 tables differ only in the xtable date comment;
+  - the 18 PDF figures have identical text and pixel-identical rendering at 150 dpi, and differ only in the embedded creation date;
+  - the compiled paper's text is identical except the date on the title page.
+- **Peak memory** was measured for every script; the README's timing table now covers all runs.
+
 ### 2026-11-02 — Code review fixes
 
 A review of all 22 analysis scripts, with every significant finding verified, found two data errors in the archived inputs, a significance test that understated uncertainty, and a set of presentation and documentation problems. All are fixed. The full pipeline was rerun (`bash run_all.sh all`, 147 minutes, no errors) and every number in the paper updated.
