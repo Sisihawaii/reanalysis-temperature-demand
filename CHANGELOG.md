@@ -6,6 +6,28 @@ This file tracks all edits made to convert Chapter 3 from dissertation format to
 
 ## [Unreleased]
 
+### 2026-11-04 — Ninth-pass review: timing audit and claim scope
+
+- **Held-out ranking (Section 4.2).** "The ranking ERA5-Land > NARR > MERRA2 is preserved in held-out evaluation" was too broad. In ERCOT's climate model, MERRA2's held-out R² exceeds NARR's by 0.00005 (0.914869 vs. 0.914822). The sentence now says:
+  - ERA5-Land remains highest in each regional average;
+  - NARR generally exceeds MERRA2;
+  - the two are effectively tied in ERCOT's climate model.
+
+  The Conclusion's ranking sentence now refers to ERA5-Land's lead and notes that NARR's lead over MERRA2 is narrow.
+- **NARR timing audit.** `01_load_data.R` now writes `tables/narr_timing_audit.csv`, which records:
+  - the anchor-phase errors: within 1.3e-9 °C from the 01, 04, …, 22 UTC hours and 0.7–1.0 °C from the other two phases;
+  - the last archived hour;
+  - the lag correlations with ERA5-Land before and after the shift, with the number of BAs peaking at each lag. NARR peaked at +1 h in 31 of 31 BAs before the shift and at 0 in 31 of 31 after it. MERRA2 peaks at 0 in 30 of 31; in West BA 4 the correlations are 0.874 at −1 h and 0.869 at 0;
+  - West BA 1's UTC offsets before and after the El Paso correction.
+
+  `all_data.RDS` is unchanged byte for byte.
+- **Raw-file cross-check.** The new script `code/audit/narr_timing_rawcheck.R` is run by hand, because it needs a raw NOAA file and the request-only cell file. It sampled 25 cells at random. For every one, the archived values stamped 01, 04, 07 and 10 UTC on 2016-01-01 equal a grid cell's analyses at 00, 03, 06 and 09 UTC in the raw `air.2m.2016.nc` exactly. None matches at the analysis times themselves. The results are in `tables/narr_timing_rawcheck.csv`.
+- **Paper, data section.** It now states that the archived NARR series was found to be one hour late and was corrected, with the lag evidence. Section 3.3 states that El Paso Electric's calendar variables are recomputed in Mountain time.
+- **Availability wording.** Until the repository and the Zenodo archive are public, `README.md` and the paper's last availability sentence use future or conditional wording.
+- **Perturbation gate.** Script 11's gate now also requires unique (BA, hour) keys in the aligned data and in the reconstruction (new `keys_unique` column). With unique keys, the coverage check means every aligned BA-hour is matched exactly once. The key sets need not be equal: the reconstruction covers every hour of 2016–2018, including 715 BA-hours outside the aligned sample, which are not used. Stage 2 was rerun: all nine gates pass, and every output is unchanged except `perturbation_validation.csv`.
+- **References.** BibTeX now keeps the capitals in "Pakistan" and "North American Regional Reanalysis".
+- The paper compiles without warnings: 41 pages, all fonts embedded.
+
 ### 2026-11-03 — From-scratch replication test after the code review
 
 - **Setup.** Commit `8d27633`, the head of `main` on GitHub, was cloned into an empty folder, and all outputs and `paper.pdf` were deleted. The Zenodo archive was unzipped into `data/` (all 32 SHA-256 checksums match), and the ERA5-Land and cell-level folders were linked in.

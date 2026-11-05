@@ -276,13 +276,14 @@ validate_one <- function(ds, reg) {
     dataset = ds, region = reg,
     n_ba_orig = uniqueN(orig$ID), n_ba_recon = uniqueN(rec$ID),
     ids_match = identical(sort(unique(orig$ID)), sort(unique(rec$ID))),
+    keys_unique = !anyDuplicated(orig[, .(ID, date_time)]) & !anyDuplicated(rec[, .(ID, date_time)]),
     n_hours_orig = nrow(orig), n_hours_matched = nrow(m),
     mean_abs_err = mean(err), max_abs_err = max(err),
     max_ba_mean_err = max(by_ba$mean_e), tol_mean = tol[["mean"]], tol_max = tol[["max"]]
   )
-  out[, coverage_ok := n_hours_matched == n_hours_orig]
+  out[, coverage_ok := n_hours_matched == n_hours_orig]   # with unique keys: every aligned BA-hour matched once
   out[, tol_ok := all(by_ba$mean_e <= tol[["mean"]]) & all(by_ba$max_e <= tol[["max"]])]
-  out[, pass := ids_match & coverage_ok & tol_ok]
+  out[, pass := ids_match & keys_unique & coverage_ok & tol_ok]
   out
 }
 

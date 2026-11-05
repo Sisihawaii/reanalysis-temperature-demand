@@ -67,7 +67,9 @@ Two further properties of the archived files are corrected in
   them at 01, 04, …, 22 UTC and ends at 22:00 UTC on 2018-12-31. The weather
   columns are therefore moved one hour earlier. A timing check confirms that
   afterwards all three products' hour-to-hour temperature changes line up at
-  lag 0.
+  lag 0. The evidence is written to `output/tables/narr_timing_audit.csv`;
+  `code/audit/narr_timing_rawcheck.R` compares archived cell values with a raw
+  NARR file (`output/tables/narr_timing_rawcheck.csv`).
 - **West BA 1 (El Paso Electric) has its local-time columns in Central time.**
   This comes from the time zone of its polygon centroid, in this file and in
   `demand15w_new.RDS`. El Paso observes Mountain time, so the columns are

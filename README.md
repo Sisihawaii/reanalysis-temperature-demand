@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built those inputs from public sources; `data/` receives the inputs, which are not tracked by git (the BA-level files are archived on Zenodo, the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). See *Replication package* below.
+This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built those inputs from public sources; `data/` receives the inputs, which are not tracked by git (the BA-level files will be archived on Zenodo, the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). See *Replication package* below.
 
 The paper compares air temperature from three reanalysis datasets (ERA5-Land, NARR, MERRA2) for modeling hourly electricity demand across the continental US, using the model from Roberts et al. (2022, *iScience*).
 
@@ -37,6 +37,7 @@ Chapter3_Publication/
 │   ├── 10b_coarsen_merra2_res.R   <- 5x coarsening + combined results table (new)
 │   ├── 10c_native_control.R       <- Native 0.1° ERA5-Land through same terra pipeline (new)
 │   ├── 11_perturbation_analysis.R <- Model-implied temperature sensitivity (new)
+│   ├── audit/narr_timing_rawcheck.R <- NARR time stamps vs. a raw NARR file (run by hand, not by run_all.sh)
 │   ├── functions.R            <- Shared utility functions
 │   └── preprocessing/         <- Upstream scripts that built the inputs, archived as run (see its README)
 ├── data/                      <- Inputs; git-ignored except data/README.md, which documents the layout
@@ -103,6 +104,17 @@ The reported results were produced with R 4.5.2 and: `tidyverse` 2.0.0, `data.ta
 - embedded the figure fonts.
 
 See `CHANGELOG.md`. In that run all nine reconstruction gates of script 11 passed, and the timing check in `01_load_data.R` found every product aligned with ERA5-Land at lag 0. The from-scratch test below reproduced these outputs exactly.
+
+On 2026-11-04, after a further review, two parts were rerun. `01_load_data.R` was rerun to write the NARR timing audit below; `output/all_data.RDS` is unchanged byte for byte. Stage 2 of script 11 was rerun with a stricter validation gate. All nine gates passed, and every output is unchanged except `perturbation_validation.csv`, which gained the `keys_unique` column.
+
+**NARR timing audit.** `01_load_data.R` writes the evidence for the one-hour NARR correction to `tables/narr_timing_audit.csv`:
+- Each BA's archived hourly series was re-interpolated with a cubic spline from the hours of one UTC phase at a time. Only the 01, 04, …, 22 UTC hours reproduce it, to within 1.3e-9 °C. From the other two phases, the largest error is 0.7–1.0 °C.
+- The archived series ends at 22:00 UTC on 2018-12-31, one hour after NARR's last analysis (ERA5-Land ends at 23:00).
+- Before the shift, NARR's hour-to-hour temperature changes correlate best with ERA5-Land's at +1 h in all 31 BAs; after it, at lag 0 in all 31.
+- MERRA2, which is not shifted, peaks at lag 0 in 30 of 31 BAs. In West BA 4 the correlations at −1 h and 0 are 0.874 and 0.869, a difference too small to indicate an offset.
+- West BA 1's UTC offset was −6/−5 h (standard/daylight time) before the El Paso correction and is −7/−6 h after it.
+
+`code/audit/narr_timing_rawcheck.R` checks the correction against a raw NARR file. It is not part of `run_all.sh`, because it needs NOAA PSL's `air.2m.2016.nc` and the request-only `cells/narr_temp_by_cell.RDS`. On 2026-11-04 it sampled 25 cells at random. For every one, the archived values stamped 01, 04, 07 and 10 UTC on 2016-01-01 equal a raw grid cell's analyses at 00, 03, 06 and 09 UTC exactly. None of the 25 matches any raw grid cell at the analysis times themselves. The results are in `tables/narr_timing_rawcheck.csv`.
 
 **From-scratch test.** The package was tested from scratch on 2026-11-03, after the code review, on commit `8d27633` (the head of `main` on GitHub):
 - The repository was cloned into an empty folder, and every output, including `paper.pdf`, was deleted.
@@ -190,7 +202,7 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 
 **Two stages.** Stage 1 (Parts A–C; 25–110 min in the runs so far, about 27–29 GB of RAM) turns cell-level temperatures into BA-level baseline and perturbed degree hours and saves them as an *intermediate* file, `output/intermediate/perturbation_ba_degree_hours.RDS` (with the rebuilt weights in `output/intermediate/popweight_era5land_nc_template.RDS`). These intermediates are inputs to the validation gate, not results. Stage 2 (Parts D–F; 3–15 min) runs the gate, fits the models, and writes the publication outputs; set `CH3_PERTURB_STAGE2_ONLY=1` to rerun stage 2 from the saved intermediate, which is re-validated against the aligned data every time.
 
-**Validation gate** (`perturbation_validation.csv`, always written, also on failure): for every product × region, the unperturbed reconstruction must contain exactly the aligned BA IDs (31 BAs per product), cover every aligned BA-hour, and reproduce the aligned `cdh_18`/`hdh_18` in every BA. For ERA5-Land, whose weights are rebuilt on another grid, each BA's mean |error| must be ≤ 0.01 and its max |error| ≤ 0.10 degree-hours. NARR and MERRA2 are rebuilt from the original cells and weights, so they must match to 1e-9. The script stops before writing any publication output if a gate fails; `perturbation_validation.csv` from a previous run is deleted at start-up. All nine product × region gates pass. With the weights of both sides rescaled to sum to one (since 2026-10-29), MERRA2 and NARR reproduce the aligned data to ~1e-13, and ERA5-Land to 0.00045 / 0.00066 / 0.00022 degree-hours mean (0.015 / 0.021 / 0.002 max) for East / West / ERCOT. Before the rescaling the ERA5-Land errors were 0.0013 / 0.0007 / 0.0002 mean (0.030 / 0.021 / 0.002 max); much of the earlier East error came from the slightly different water cells that the original and the NetCDF-template weights drop.
+**Validation gate** (`perturbation_validation.csv`, always written, also on failure): for every product × region, the unperturbed reconstruction must contain exactly the aligned BA IDs (31 BAs per product), have no duplicate (BA, hour) keys on either side, match every aligned BA-hour exactly once, and reproduce the aligned `cdh_18`/`hdh_18` in every BA. The reconstruction covers every hour of 2016–2018, so it also has 715 BA-hours outside the aligned sample; these are not used. For ERA5-Land, whose weights are rebuilt on another grid, each BA's mean |error| must be ≤ 0.01 and its max |error| ≤ 0.10 degree-hours. NARR and MERRA2 are rebuilt from the original cells and weights, so they must match to 1e-9. The script stops before writing any publication output if a gate fails; `perturbation_validation.csv` from a previous run is deleted at start-up. All nine product × region gates pass. With the weights of both sides rescaled to sum to one (since 2026-10-29), MERRA2 and NARR reproduce the aligned data to ~1e-13, and ERA5-Land to 0.00045 / 0.00066 / 0.00022 degree-hours mean (0.015 / 0.021 / 0.002 max) for East / West / ERCOT. Before the rescaling the ERA5-Land errors were 0.0013 / 0.0007 / 0.0002 mean (0.030 / 0.021 / 0.002 max); much of the earlier East error came from the slightly different water cells that the original and the NetCDF-template weights drop.
 
 **Stale-output protection:** at start-up the script deletes the publication outputs of any previous run; stage 2 writes to `output/tables/perturbation_staging/` and promotes files to their final locations only after the gate has passed and every output exists. After a failed run `table_perturbation.tex` therefore does not exist and the paper's `\input` fails, so a stale perturbation table cannot be compiled into the PDF.
 
@@ -221,7 +233,8 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 - Rescales the ERA5-Land population weights to sum to one: the archived ERA5-Land series omit water cells without renormalizing, so they equal m × the population-weighted mean over cells with data; m (0.952–1, constant per BA) is recovered exactly from `cdh_18 - hdh_18 = temp - 18 m` and divided out of `temp`, `cdh_18`, `hdh_18`, `climH`, `climC` (NARR and MERRA2 have m = 1). Model fits are unchanged; temperature levels and coefficients become comparable across products. Writes `tables/era5land_weight_mass.csv`
 - Moves every NARR weather value one hour earlier. NARR's 3-hourly analyses are valid at 00, 03, …, 21 UTC, but the archived NARR series stores them one hour late (it passes exactly through the 3-hourly values at 01, 04, …, 22 UTC and ends at 22:00 UTC on 2018-12-31, after the last analysis at 21:00)
 - Recomputes the local-time columns of West BA 1 (El Paso Electric) in Mountain time (`set_local_time()` in `functions.R`); the original preprocessing gave it the Central time zone of its polygon centroid
-- Timing check: for every region, the correlation between each product's hour-to-hour temperature changes and ERA5-Land's must peak at lag 0, otherwise the script stops (a product misdated by one hour peaks at ±1 h)
+- Timing check: for every region, the correlation between each product's hour-to-hour temperature changes and ERA5-Land's, averaged over BAs, must peak at lag 0, otherwise the script stops (a product misdated by one hour peaks at ±1 h)
+- Writes the evidence for both corrections to `tables/narr_timing_audit.csv` (see *NARR timing audit* under *Verification*)
 - Validates column names, checks for missing values
 - Prints summary statistics for temperature variables
 - Saves consolidated `ALL_DATA` list to `output/all_data.RDS`

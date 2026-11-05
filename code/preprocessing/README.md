@@ -45,7 +45,9 @@ input is newer than its output and lists only `.nc` files.
   cause in the stage-3 time handling was not identified. `code/01_load_data.R`
   and `code/11_perturbation_analysis.R` move every NARR value one hour earlier,
   and `01_load_data.R` checks that all three products' hour-to-hour temperature
-  changes then line up at lag 0.
+  changes then line up at lag 0. The evidence is in
+  `output/tables/narr_timing_audit.csv` and, against a raw NARR file, in
+  `output/tables/narr_timing_rawcheck.csv` (`code/audit/narr_timing_rawcheck.R`).
 - **West BA 1 (El Paso Electric) is in the wrong time zone.** Stage 2 assigned
   it the time zone of its polygon centroid, which falls in Central time, but El
   Paso observes Mountain time. Its local-time columns are recomputed in
