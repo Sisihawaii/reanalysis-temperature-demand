@@ -1,0 +1,34 @@
+pair,evaluation,window,first_lower_rmse,lower_east,lower_west,lower_ercot,rmse_pct_east,rmse_pct_west,rmse_pct_ercot,dm_first_sig,dm_second_sig,dm_first_sig_east,dm_first_sig_west,dm_first_sig_ercot,dm_second_sig_east,dm_second_sig_west,dm_second_sig_ercot
+era5 vs narr,Main analysis: cross-validation within 2016-2018,2016-2018,28,15,12,1,-9.80541218213672,-3.41412554587891,-17.6898985922776,26,0,15,10,1,0,0,0
+era5 vs narr,Extended cross-validation: new held-out folds,primary,27,15,11,1,-10.0154514106488,-3.28924624325874,-18.1647376719154,21,0,13,7,1,0,0,0
+era5 vs narr,Frozen 2016-2018 models: errors as they are,primary,25,12,12,1,-5.09532414296698,-1.26707543925066,-19.2246308408597,13,4,8,4,1,1,3,0
+era5 vs narr,Frozen 2016-2018 models: level-adjusted errors,primary,30,15,14,1,-11.2367112511124,-2.83398044779531,-19.4446861893659,22,0,14,7,1,0,0,0
+era5 vs narr,"Extended cross-validation: new held-out folds, fold 2019",primary,27,15,11,1,-12.1178662966258,-2.39842889892236,-19.2249310694181,17,0,13,3,1,0,0,0
+era5 vs narr,"Extended cross-validation: new held-out folds, fold 2020",primary,28,15,12,1,-8.44768515600962,-4.13192109651348,-17.2680251319838,20,0,12,7,1,0,0,0
+era5 vs narr,Extended cross-validation: new held-out folds,extended,28,14,13,1,-10.5323590420613,-3.44998657559968,-19.6152094182336,22,0,13,8,1,0,0,0
+era5 vs narr,Frozen 2016-2018 models: errors as they are,extended,23,12,10,1,-4.66001766938415,-1.66224164330311,-20.1414462443212,17,4,8,8,1,1,3,0
+era5 vs narr,Frozen 2016-2018 models: level-adjusted errors,extended,30,15,14,1,-11.1775015866325,-3.38754784732087,-19.4870489703196,25,0,14,10,1,0,0,0
+era5 vs narr,"Extended cross-validation: new held-out folds, fold 2019",extended,29,15,13,1,-12.0656201837545,-2.81630854001562,-19.6513064617127,17,0,13,3,1,0,0,0
+era5 vs narr,"Extended cross-validation: new held-out folds, fold 2020",extended,27,14,12,1,-9.242484310901,-4.03437916461218,-19.5830871567611,22,0,13,8,1,0,0,0
+era5 vs merra2,Main analysis: cross-validation within 2016-2018,2016-2018,31,15,15,1,-11.8018468623467,-6.14394433348261,-18.8873126821811,29,0,15,13,1,0,0,0
+era5 vs merra2,Extended cross-validation: new held-out folds,primary,31,15,15,1,-9.16169001373989,-4.3372819340416,-14.2372056674702,29,0,14,14,1,0,0,0
+era5 vs merra2,Frozen 2016-2018 models: errors as they are,primary,30,15,14,1,-7.06538115563851,-2.78775721235303,-13.8168501012231,26,1,14,11,1,0,1,0
+era5 vs merra2,Frozen 2016-2018 models: level-adjusted errors,primary,31,15,15,1,-9.45977439132363,-4.50080062121454,-16.6596102855509,28,0,14,13,1,0,0,0
+era5 vs merra2,"Extended cross-validation: new held-out folds, fold 2019",primary,30,15,14,1,-10.436719556828,-3.90083401824236,-18.029152862357,28,0,14,13,1,0,0,0
+era5 vs merra2,"Extended cross-validation: new held-out folds, fold 2020",primary,31,15,15,1,-8.22649599225234,-4.75387713745045,-10.8308533748933,27,0,14,12,1,0,0,0
+era5 vs merra2,Extended cross-validation: new held-out folds,extended,31,15,15,1,-9.93552401586386,-3.98689170941634,-15.4649740983186,29,0,14,14,1,0,0,0
+era5 vs merra2,Frozen 2016-2018 models: errors as they are,extended,30,15,14,1,-7.0258485793517,-2.71941726682159,-13.5150474091425,25,1,12,12,1,0,1,0
+era5 vs merra2,Frozen 2016-2018 models: level-adjusted errors,extended,31,15,15,1,-9.81607183472847,-4.72353616216841,-17.1879678602975,27,0,14,12,1,0,0,0
+era5 vs merra2,"Extended cross-validation: new held-out folds, fold 2019",extended,31,15,15,1,-10.7027503433713,-4.00988163166727,-17.7176861899074,26,0,14,11,1,0,0,0
+era5 vs merra2,"Extended cross-validation: new held-out folds, fold 2020",extended,31,15,15,1,-9.30034143753709,-3.96541081214166,-13.3558390031906,28,0,14,13,1,0,0,0
+narr vs merra2,Main analysis: cross-validation within 2016-2018,2016-2018,24,12,11,1,-2.21347503049915,-2.82631264978647,-1.45475958530552,15,2,7,8,0,1,1,0
+narr vs merra2,Extended cross-validation: new held-out folds,primary,17,8,9,0,0.948786664258394,-1.0836806146905,4.79931498074677,8,5,3,5,0,4,0,1
+narr vs merra2,Frozen 2016-2018 models: errors as they are,primary,20,10,10,0,-2.07582713378556,-1.54019723397001,6.69483878059713,13,3,6,7,0,2,0,1
+narr vs merra2,Frozen 2016-2018 models: level-adjusted errors,primary,19,7,12,0,2.00188263057239,-1.71543527366961,3.45734598013245,8,4,2,6,0,4,0,0
+narr vs merra2,"Extended cross-validation: new held-out folds, fold 2019",primary,14,6,8,0,1.91295621641614,-1.53932472845555,1.48038029913502,7,1,2,5,0,1,0,0
+narr vs merra2,"Extended cross-validation: new held-out folds, fold 2020",primary,15,8,7,0,0.241598657701014,-0.648762391038538,7.78075437865453,6,8,3,3,0,5,2,1
+narr vs merra2,Extended cross-validation: new held-out folds,extended,13,6,7,0,0.667095968785048,-0.556090170030965,5.16296091571389,6,5,2,4,0,3,1,1
+narr vs merra2,Frozen 2016-2018 models: errors as they are,extended,20,10,10,0,-2.48146774536147,-1.07504547712368,8.29766947126494,10,5,6,4,0,4,0,1
+narr vs merra2,Frozen 2016-2018 models: level-adjusted errors,extended,18,6,12,0,1.53275327335214,-1.38283242488891,2.8555419725885,7,4,2,5,0,4,0,0
+narr vs merra2,"Extended cross-validation: new held-out folds, fold 2019",extended,15,6,9,0,1.54987144189918,-1.22816192070981,2.40653604514915,7,1,1,6,0,1,0,0
+narr vs merra2,"Extended cross-validation: new held-out folds, fold 2020",extended,15,7,8,0,-0.0637491299720905,0.0718677708435145,7.74370456835323,8,7,5,3,0,3,3,1

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # run_all.sh — run the analysis scripts in dependency order.
 #
-#   bash run_all.sh        core analysis, scripts 00b–09: every table and figure except the
+#   bash run_all.sh        core analysis, scripts 00b–09 and 12: every table and figure except the
 #                          coarsening and perturbation results; needs only the Zenodo archive in data/
-#   bash run_all.sh all    also the coarsening (10c, 10, 10b) and perturbation (11) analyses,
+#   bash run_all.sh all    also the coarsening (10c, 10, 10b) and perturbation (11, 11b) analyses,
 #                          which additionally need data/era5land/ and data/cells/ (see data/README.md)
 #
 # Each script's console output is written to logs/<script>.log; the run stops at the first failure.
@@ -15,8 +15,9 @@ cd "$(dirname "$0")" || exit 1
 CORE="00b_ba_mapping 01_load_data 01b_align_samples 01c_temp_comparison 02_insample_r2
       02b_optimal_splines_comparison 03_cross_validation 04_diebold_mariano
       04b_dm_bandwidth_sensitivity 05_seasonal_analysis 08_robustness 08b_extreme_temp
-      06_summary_tables 07_publication_figures 07b_ba_map 09_additional_figures"
-EXTRA="10c_native_control 10_coarsening_experiment 10b_coarsen_merra2_res 11_perturbation_analysis"
+      06_summary_tables 07_publication_figures 07b_ba_map 09_additional_figures 12_later_period"
+EXTRA="10c_native_control 10_coarsening_experiment 10b_coarsen_merra2_res 11_perturbation_analysis
+       11b_perturbation_gw"
 
 case "${1:-core}" in
   core) SCRIPTS=$CORE ;;

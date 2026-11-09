@@ -36,6 +36,28 @@ input is newer than its output and lists only `.nc` files.
 | 6 | `6_era5land_python/download_era5land.py` | Copernicus CDS API | `data/era5land/era5land_t2m_YYYY_MM.nc` | Monthly ERA5-Land hourly 2 m temperature, CONUS (24–50°N, 125–66°W), 2016–2018; needs `cdsapi` and `~/.cdsapirc` |
 | 6 | `coarsen_era5land.py N` | the monthly files | `data/era5land/coarsened_Nx/` | Unweighted N×N block mean (`xarray.coarsen`), used with N = 3 and 5 by scripts 10 and 10b |
 
+## Tested rebuilds from the raw sources
+
+The scripts in `code/later_period/`, written in 2026 for the out-of-period
+validation (2019–2020), run on the `data/` layout and repeat stages 2 and 3
+for the BA-level series. Before building the later years, they rebuild the
+analysis period and stop unless it matches the archived inputs (results in
+`output/tables/later_demand_release_checks.csv` and
+`later_weather_rebuild_validation.csv`):
+
+- **Demand** (`2_build_demand.R`): summing `release_2019_Oct` of the cleaned
+  EIA-930 data over the constituent BAs reproduces the demand of the analysis
+  sample exactly, in all 815,165 BA-hours.
+- **NARR** (`3_build_weather.R`): the raw `air.2m.2015–2018.nc` files, the
+  archived cells and weights (`cells/narr_popweight.RDS`) and a cubic spline
+  anchored at the analysis times reproduce the time-corrected NARR degree hours
+  of the analysis sample in all 815,165 BA-hours, to 2e-14.
+- **ERA5-Land** (`3_build_weather.R`): monthly files with weights built on
+  their grid match the archived inputs within the tolerance of script 11.
+
+They do not rebuild the cell-level files of `data/cells/`, the climate norms
+(`climH`, `climC`) or the MERRA2 series for 2016–2018.
+
 ## Known gaps
 
 - **The NARR series are stored one hour late.** NARR's 3-hourly analyses are

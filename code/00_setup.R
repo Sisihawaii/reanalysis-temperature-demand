@@ -55,6 +55,8 @@ ERA5LAND_DIR  <- Sys.getenv("CH3_ERA5LAND_DIR",  unset = file.path(DATA_DIR, "er
 COARSEN3X_DIR <- Sys.getenv("CH3_COARSEN3X_DIR", unset = file.path(ERA5LAND_DIR, "coarsened_3x"))
 COARSEN5X_DIR <- Sys.getenv("CH3_COARSEN5X_DIR", unset = file.path(ERA5LAND_DIR, "coarsened_5x"))
 CELL_DIR      <- Sys.getenv("CH3_CELL_DIR",      unset = file.path(DATA_DIR, "cells"))           # NARR/MERRA2 cell-level temperatures
+LATER_DIR     <- file.path(DATA_DIR, "later_period")               # BA-level demand and weather for 2019-2020 (Zenodo archive)
+LATER_RAW_DIR <- Sys.getenv("CH3_LATER_RAW_DIR", unset = file.path(DATA_DIR, "later_period_raw"))  # raw downloads from which code/later_period/ rebuilds LATER_DIR
 
 # Output directory for new results
 OUT_DIR    <- file.path(PROJECT_ROOT, "output")
@@ -109,12 +111,24 @@ CELL_FILES <- list(
   narr_pop    = file.path(CELL_DIR, "narr_popweight.RDS")
 )
 
-# Verify the BA-level inputs exist (scripts 00b-09). The coarsening and
+# BA-level inputs of the out-of-period validation (script 12): hourly demand and each product's
+# population-weighted temperature and degree hours for 2019-2020, built by code/later_period/
+LATER_PRODUCTS <- c("era5", "narr", "merra2")
+LATER_FILES <- c(
+  list(demand = file.path(LATER_DIR, "demand_later.RDS")),
+  setNames(as.list(file.path(LATER_DIR, sprintf("weather_later_%s.RDS", LATER_PRODUCTS))), LATER_PRODUCTS)
+)
+
+# Verify the BA-level inputs exist (scripts 00b-09 and 12). The coarsening and
 # perturbation scripts check their own additional inputs when they run.
 cat("Checking data file availability:\n")
 for (nm in names(DATA_PATHS)) {
   exists <- file.exists(DATA_PATHS[[nm]])
   cat(sprintf("  %-17s %s  %s\n", nm, ifelse(exists, "[OK]", "[MISSING]"), DATA_PATHS[[nm]]))
+}
+for (nm in names(LATER_FILES)) {
+  exists <- file.exists(LATER_FILES[[nm]])
+  cat(sprintf("  %-17s %s  %s\n", paste0("later_", nm), ifelse(exists, "[OK]", "[MISSING]"), LATER_FILES[[nm]]))
 }
 
 # --- Model settings ---
@@ -127,6 +141,9 @@ N_BA <- 15
 
 # Years in sample
 YEARS <- 2016:2018
+
+# Later years of the out-of-period validation (script 12)
+LATER_YEARS <- 2019:2020
 
 # --- Regression formula components ---
 # These are used consistently across all scripts
