@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built the 2016–2018 inputs from public sources, and `code/later_period/` holds the scripts that build the 2019–2020 inputs of the out-of-period validation; `data/` receives the inputs, which are not tracked by git (the BA-level files will be archived on Zenodo under DOI [10.5281/zenodo.24982859](https://doi.org/10.5281/zenodo.24982859), the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). See *Replication package* below.
+This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built the 2016–2018 inputs from public sources, and `code/later_period/` holds the scripts that build the 2019–2020 inputs of the out-of-period validation; `data/` receives the inputs, which are not tracked by git (the BA-level files are archived on Zenodo under DOI [10.5281/zenodo.24982859](https://doi.org/10.5281/zenodo.24982859), the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). Tag `v1.0` is the release the paper describes (Appendix C), and its data are version 1.0 of the Zenodo record. See *Replication package* below.
 
 The paper compares air temperature from three reanalysis datasets (ERA5-Land, NARR, MERRA2) for modeling hourly electricity demand across the continental US, using the model from Roberts et al. (2022, *iScience*).
 
@@ -75,10 +75,10 @@ Chapter3_Publication/
 | Analysis scripts (`code/`), archived preprocessing scripts (`code/preprocessing/`), manuscript, tables and figures | this repository | ≈ 20 MB |
 | BA-level inputs for 2016–2018 (`data/ba_inputs/`, including the ERA5 series of script 10d) and 2019–2020 (`data/later_period/`), the BA-level perturbation intermediate (`data/perturbation/`), BA polygons (`data/shapefiles/`), population grid (`data/population/`), elevation crop (`data/terrain/`) | Zenodo archive, DOI [10.5281/zenodo.24982859](https://doi.org/10.5281/zenodo.24982859) — unzip into `data/` | 405 MB (309 MB zipped) |
 | ERA5-Land monthly NetCDFs and their coarsened copies (`data/era5land/`) | re-download with `code/preprocessing/6_era5land_python/` (Copernicus CDS account) | 5.6 GB |
-| Raw files behind `data/later_period/` (`data/later_period_raw/`) | needed only to rebuild those inputs; `code/later_period/` downloads them (NOAA PSL and Zenodo without an account, Copernicus CDS and NASA Earthdata with one) | 5 GB |
+| Raw files behind `data/later_period/` (`data/later_period_raw/`) | needed to rebuild those inputs, and the cleaned demand release in `demand/v1.2/` also by script 08c; `code/later_period/` downloads them (NOAA PSL and Zenodo without an account, Copernicus CDS and NASA Earthdata with one) | 5 GB |
 | NARR and MERRA2 cell-level temperatures (`data/cells/`) | script 11 only; not publicly archived, available from the author on request (checksums and the original NASA request in `data/README.md`). `code/preprocessing/3_weather_to_ba/` documents how they were built from the NOAA and NASA files, but needs adapting to rerun | 5.1 GB |
 
-With the repository and the Zenodo archive alone, scripts 00b–09 and 12 reproduce every table and figure except those of the coarsening experiment and the perturbation analysis, and the perturbation results (11, 11b, 11c, 11d) can be regenerated from the archived BA-level intermediate with `CH3_PERTURB_STAGE2_ONLY=1` (see *Perturbation analysis*). The coarsening scripts (10, 10b, 10c) additionally need `data/era5land/`; stage 1 of the perturbation script (11), which builds the intermediate from the cell-level files, needs `data/era5land/` and `data/cells/`. `data/README.md` documents the layout and provenance of each input file; `code/preprocessing/README.md` documents how the inputs were built.
+With the repository and the Zenodo archive alone, scripts 00b–09 and 12 reproduce every table and figure except those of the coarsening experiment and the perturbation analysis, and the perturbation results (11, 11b, 11c, 11d) can be regenerated from the archived BA-level intermediate with `CH3_PERTURB_STAGE2_ONLY=1` (see *Perturbation analysis*). One script in that range, 08c (imputed demand hours), also needs the cleaned demand release in `data/later_period_raw/demand/v1.2/`, which `code/later_period/1_download_public.sh` downloads without an account; without it, 08c writes a note and exits. The coarsening scripts (10, 10b, 10c) additionally need `data/era5land/`; stage 1 of the perturbation script (11), which builds the intermediate from the cell-level files, needs `data/era5land/` and `data/cells/`. `data/README.md` documents the layout and provenance of each input file; `code/preprocessing/README.md` documents how the inputs were built.
 
 ### Paths and environment variables
 
@@ -143,12 +143,28 @@ On 2026-11-20 and 2026-11-21, `07b_ba_map.R` was rerun after the region numbers 
 
 `code/audit/narr_timing_rawcheck.R` checks the correction against a raw NARR file. It is not part of `run_all.sh`, because it needs NOAA PSL's `air.2m.2016.nc` and the request-only `cells/narr_temp_by_cell.RDS`. On 2026-11-04 it sampled 25 cells at random. For every one, the archived values stamped 01, 04, 07 and 10 UTC on 2016-01-01 equal a raw grid cell's analyses at 00, 03, 06 and 09 UTC exactly. None of the 25 matches any raw grid cell at the analysis times themselves. The results are in `tables/narr_timing_rawcheck.csv`.
 
+**From-scratch test of 2026-12-14.** Before the release, the package was tested on the public route, on commit `5daf237` (then the head of `main` on GitHub; the commits after it, up to `v1.0`, add `CITATION.cff` and change only text, not the code or any output):
+- The commit was exported with `git archive` into an empty folder, without its outputs and `paper.pdf`. The Zenodo archive (39 files) was unzipped into `data/`, where all SHA-256 checksums matched.
+- Of the inputs outside the archive, only public ones were linked in, from the author's copies: `data/era5land/` (with its coarsened copies) and `data/later_period_raw/` (for the demand release read by 08c). Without `data/cells/` and `data/era5_0p25/`, script 11 ran stage 2 from `data/perturbation/` (`CH3_PERTURB_STAGE2_ONLY=1`), where all nine validation gates passed, and 10d read the archived ERA5 series.
+- All 29 scripts (00_setup and 00b–12, now including 08c, 08d, 10d and 10e) ran without errors in the order of `run_all.sh all`, in 279 minutes.
+- The paper compiled from the regenerated outputs without errors or undefined references (63 pages). Its text is identical to that of `paper.pdf` at that commit, and every page is pixel-identical at 100 dpi.
+- The laptop slept with its lid closed for about 25 minutes while 02b ran, so the times of 02b and of the whole run are not comparable with the earlier tests and are not used in the table below; the other scripts' times are close to the table's.
+
+Compared with the outputs in this repository (125 regenerated; the four tables written by the hand-run scripts, `narr_timing_rawcheck.csv`, `later_demand_release_checks.csv`, `later_weather_rebuild_validation.csv` and `later_demand_constituents.csv`, are not regenerated by `run_all.sh`):
+
+| Result | Files |
+|--------|------:|
+| Byte-identical, including every CSV and RDS output except the one below | 97 |
+| Identical except the run timestamp (`perturbation_validation.csv`) | 1 |
+| Identical except the xtable date comment | 10 |
+| Identical text and rendering (pixel-identical at 150 dpi), differing only in the embedded creation date (PDF figures) | 17 |
+
 **From-scratch test of 2026-11-18.** After the tenth review, the package was tested on two routes in one clean copy:
 - The repository files (the tracked files and the not yet committed ones) were copied into an empty folder, and every output, including `paper.pdf`, was deleted. The Zenodo archive (37 files) was unzipped into `data/`, where all SHA-256 checksums matched.
 - Route 1, the full pipeline: with `data/era5land/` and `data/cells/` linked in and no `CH3_*` environment variable set, all 25 scripts (00_setup and 00b–12, now including 11c and 11d) ran without errors in the order of `run_all.sh all`, in 268 minutes. The BA-level intermediate that stage 1 of script 11 built from the cell-level files has the archive's checksum (`351cb353…`).
 - Route 2, the public route: the cell-level link and the stage-1 intermediate were removed, and stage 2 of script 11 and scripts 11b, 11c and 11d were run again with `CH3_PERTURB_STAGE2_ONLY=1` from `data/perturbation/`, in 120 minutes. Every output of the four scripts is byte-identical to route 1's (21 files, including the bootstrap draws; `perturbation_validation.csv` differs only in its run timestamp, and the figure is pixel-identical).
 - The paper compiled from the regenerated outputs without errors or warnings (52 pages). Its text is identical to that of `paper.pdf` in this repository.
-- The wall times are in line with the earlier idle-machine runs and are used in the table above.
+- The wall times are in line with the earlier idle-machine runs and are used in the table below.
 
 Compared with the outputs in this repository (128 regenerated; the four tables written by the hand-run scripts, `narr_timing_rawcheck.csv`, `later_demand_release_checks.csv`, `later_weather_rebuild_validation.csv` and `later_demand_constituents.csv`, are not regenerated by `run_all.sh`):
 
@@ -164,7 +180,7 @@ Compared with the outputs in this repository (128 regenerated; the four tables w
 - The Zenodo archive was unzipped into `data/`, where all SHA-256 checksums matched, and the ERA5-Land and cell-level files were linked in.
 - With no `CH3_*` environment variable set, all 23 scripts (00_setup and 00b–12) ran without errors in the order of `run_all.sh all`. The test began with the archive of 35 files, before the MERRA2 series of 2019–2020 existed; when that series was built, the archive grew to 36 files, and `00_setup.R`, `12_later_period.R` and the new file were copied into the test folder, where 00_setup (no missing input), 12 and 11b were run again.
 - The paper compiled from the regenerated outputs without errors or warnings (46 pages). Its text is identical to that of `paper.pdf` in this repository.
-- The laptop ran on battery and slept repeatedly with its lid closed between about 12:30 and 13:45 during the run, so the wall times of this test are not comparable with the earlier ones; they are not used in the table above, except for 11b and 12.
+- The laptop ran on battery and slept repeatedly with its lid closed between about 12:30 and 13:45 during the run, so the wall times of this test are not comparable with the earlier ones; they are not used in the table below, except for 11b and 12.
 
 Compared with the outputs in this repository (103 regenerated; the three tables written by the hand-run scripts, `narr_timing_rawcheck.csv`, `later_demand_release_checks.csv` and `later_weather_rebuild_validation.csv`, are not regenerated by `run_all.sh`):
 

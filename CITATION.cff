@@ -2,10 +2,13 @@ cff-version: 1.2.0
 message: "If you use this code or the archived data, please cite the paper below and the Zenodo data archive."
 title: "Replication package for: How Reanalysis Temperature Choice Affects Hourly Electricity Demand Models in the United States"
 type: software
+version: "1.0"
+date-released: 2026-12-15
 authors:
   - family-names: Zhang
     given-names: Sisi
     affiliation: "Department of Economics, University of Hawaiʻi at Mānoa"
+    orcid: "https://orcid.org/0009-0007-3729-9842"
 repository-code: "https://github.com/Sisihawaii/reanalysis-temperature-demand"
 license: MIT
 identifiers:
@@ -26,6 +29,7 @@ preferred-citation:
     - family-names: Zhang
       given-names: Sisi
       affiliation: "Department of Economics, University of Hawaiʻi at Mānoa"
+      orcid: "https://orcid.org/0009-0007-3729-9842"
   year: 2026
   month: 12
   notes: "Working paper"
