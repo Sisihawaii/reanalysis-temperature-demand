@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this code or the archived data, please cite the paper below and the Zenodo data archive."
+title: "Replication package for: How Reanalysis Temperature Choice Affects Hourly Electricity Demand Models in the United States"
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Sisi
+    affiliation: "Department of Economics, University of Hawaiʻi at Mānoa"
+repository-code: "https://github.com/Sisihawaii/reanalysis-temperature-demand"
+license: MIT
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24982859
+    description: "Zenodo archive of the BA-level input data"
+keywords:
+  - reanalysis temperature
+  - ERA5-Land
+  - NARR
+  - MERRA-2
+  - electricity demand
+  - climate impacts
+preferred-citation:
+  type: unpublished
+  title: "How Reanalysis Temperature Choice Affects Hourly Electricity Demand Models in the United States"
+  authors:
+    - family-names: Zhang
+      given-names: Sisi
+      affiliation: "Department of Economics, University of Hawaiʻi at Mānoa"
+  year: 2026
+  month: 12
+  notes: "Working paper"
+  url: "https://github.com/Sisihawaii/reanalysis-temperature-demand"

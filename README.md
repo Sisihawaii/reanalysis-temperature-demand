@@ -443,6 +443,10 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 - `set_local_time()`: Recomputes a BA's local-time columns from UTC (used for El Paso Electric, West BA 1)
 - `LCC_CRS`, `read_lcc()`, `simplify_for_display()`: Map helpers for 07b and 09 (package sf): the archived polygons projected to the Lambert Conformal Conic of the original shapefiles, and the display geometry (parts under 25 km² dropped, outlines simplified with a 1 km tolerance)
 
+## How to cite
+
+Please cite the paper and the Zenodo data archive (doi:10.5281/zenodo.24982859). GitHub's "Cite this repository" button, generated from `CITATION.cff`, gives the citation in APA and BibTeX; it will point to the journal article once the paper is published.
+
 ## Licence
 
 - **Code:** MIT licence (`LICENSE`), for everything in this repository except the archived preprocessing scripts in `code/preprocessing/`. Those were written in 2020–2022 for Roberts et al. (2022) and the dissertation and are included unchanged as a record of how the inputs were built; ask the author before reusing them.
