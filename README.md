@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built the 2016–2018 inputs from public sources, and `code/later_period/` holds the scripts that build the 2019–2020 inputs of the out-of-period validation; `data/` receives the inputs, which are not tracked by git (the BA-level files will be archived on Zenodo, the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). See *Replication package* below.
+This repository (<https://github.com/Sisihawaii/reanalysis-temperature-demand>) is the replication package for the journal-article version of Dissertation Chapter 3. `code/` holds the numbered analysis scripts that turn the BA-level inputs into every table, figure and number in the paper; `code/preprocessing/` archives the upstream scripts that built the 2016–2018 inputs from public sources, and `code/later_period/` holds the scripts that build the 2019–2020 inputs of the out-of-period validation; `data/` receives the inputs, which are not tracked by git (the BA-level files will be archived on Zenodo under DOI [10.5281/zenodo.24982859](https://doi.org/10.5281/zenodo.24982859), the ERA5-Land files are re-downloadable, and the cell-level NARR/MERRA2 files used only by the perturbation analysis are available from the author). See *Replication package* below.
 
 The paper compares air temperature from three reanalysis datasets (ERA5-Land, NARR, MERRA2) for modeling hourly electricity demand across the continental US, using the model from Roberts et al. (2022, *iScience*).
 
@@ -26,18 +26,25 @@ Chapter3_Publication/
 │   ├── 03_cross_validation.R  <- Out-of-sample CV R² for ALL BAs (new)
 │   ├── 04_diebold_mariano.R   <- Statistical comparison tests (new)
 │   ├── 04b_dm_bandwidth_sensitivity.R <- HAC bandwidth sensitivity (new)
-│   ├── 05_seasonal_analysis.R <- Seasonal held-out RMSE decomposition (new)
+│   ├── 05_seasonal_analysis.R <- Seasonal out-of-sample RMSE decomposition (new)
 │   ├── 06_summary_tables.R    <- LaTeX-formatted tables for paper
 │   ├── 07_publication_figures.R <- Publication-quality figures
-│   ├── 07b_ba_map.R           <- BA maps: IDs and best dataset per BA
+│   ├── 07b_ba_map.R           <- Map of the consolidated BA regions, one panel per region
 │   ├── 08_robustness.R        <- Robustness checks (new)
 │   ├── 08b_extreme_temp.R     <- Extreme temperature analysis (new)
-│   ├── 09_additional_figures.R <- Additional figures: dot-whisker, heatmaps, Taylor diagram (new)
+│   ├── 08c_common_mask.R      <- Products compared on the hours without imputed demand (new)
+│   ├── 08d_terrain_regression.R <- Terrain, region size and the ERA5-Land lead by BA (new)
+│   ├── 09_additional_figures.R <- Additional figures: RMSE by BA, heatmaps, warming responses by BA and on the map
 │   ├── 10_coarsening_experiment.R <- Output-grid coarsening sensitivity (3x) (new)
 │   ├── 10b_coarsen_merra2_res.R   <- 5x coarsening + combined results table (new)
 │   ├── 10c_native_control.R       <- Native 0.1° ERA5-Land through same terra pipeline (new)
+│   ├── 10d_era5_vs_era5land.R     <- ERA5 (0.25°) through the same pipeline, against ERA5-Land, NARR and MERRA2 (new)
+│   ├── 10d_download_era5_0p25.py  <- Downloads the ERA5 monthly files for 10d (CDS account)
+│   ├── 10e_coarsening_temp_diff.R <- How much block-averaging changes the BA-level temperature (Section 4.4 numbers)
 │   ├── 11_perturbation_analysis.R <- Model-implied temperature sensitivity (new)
-│   ├── 11b_perturbation_gw.R      <- Warming responses in gigawatts, with an illustrative capacity value (new)
+│   ├── 11b_perturbation_gw.R      <- Warming responses in gigawatts, non-coincident and coincident, with an illustrative capacity-payment equivalent (new)
+│   ├── 11c_perturbation_bootstrap.R <- Block-bootstrap intervals for the warming responses and their cross-product differences (new)
+│   ├── 11d_response_specification.R <- Temperature-response specification checks: lags, hinges, two knots (new)
 │   ├── 12_later_period.R          <- Out-of-period validation on 2019–2020 (new)
 │   ├── audit/narr_timing_rawcheck.R <- NARR time stamps vs. a raw NARR file (run by hand, not by run_all.sh)
 │   ├── functions.R            <- Shared utility functions
@@ -48,8 +55,11 @@ Chapter3_Publication/
 │   ├── shapefiles/            <- 15-BA polygons, lon/lat (Zenodo, 32 MB)
 │   ├── population/            <- SEDAC 2010 population grid (Zenodo, 83 MB)
 │   ├── later_period/          <- BA-level demand and weather for 2019–2020 (Zenodo, 39 MB)
+│   ├── perturbation/          <- BA-level perturbation intermediate: baseline and perturbed degree hours (Zenodo, 88 MB)
+│   ├── terrain/               <- ETOPO 2022 elevation, CONUS crop (Zenodo, 19 MB; script 08d)
 │   ├── later_period_raw/      <- Raw downloads from which later_period/ is rebuilt (download scripts, 5 GB)
 │   ├── era5land/              <- 36 monthly ERA5-Land NetCDFs + coarsened copies (download script, 5.6 GB)
+│   ├── era5_0p25/             <- 36 monthly ERA5 NetCDFs at 0.25° (download script, 1.0 GB; optional for 10d)
 │   └── cells/                 <- NARR/MERRA2 cell-level temperatures (script 11 only, 5 GB, from the author)
 └── output/
     ├── tables/                <- CSV and LaTeX tables (tracked)
@@ -63,12 +73,12 @@ Chapter3_Publication/
 | Component | Where | Size |
 |-----------|-------|------|
 | Analysis scripts (`code/`), archived preprocessing scripts (`code/preprocessing/`), manuscript, tables and figures | this repository | ≈ 20 MB |
-| BA-level inputs for 2016–2018 (`data/ba_inputs/`) and 2019–2020 (`data/later_period/`), BA polygons (`data/shapefiles/`), population grid (`data/population/`) | Zenodo archive *[DOI to be added]* — unzip into `data/` | 275 MB (181 MB zipped) |
+| BA-level inputs for 2016–2018 (`data/ba_inputs/`, including the ERA5 series of script 10d) and 2019–2020 (`data/later_period/`), the BA-level perturbation intermediate (`data/perturbation/`), BA polygons (`data/shapefiles/`), population grid (`data/population/`), elevation crop (`data/terrain/`) | Zenodo archive, DOI [10.5281/zenodo.24982859](https://doi.org/10.5281/zenodo.24982859) — unzip into `data/` | 405 MB (309 MB zipped) |
 | ERA5-Land monthly NetCDFs and their coarsened copies (`data/era5land/`) | re-download with `code/preprocessing/6_era5land_python/` (Copernicus CDS account) | 5.6 GB |
 | Raw files behind `data/later_period/` (`data/later_period_raw/`) | needed only to rebuild those inputs; `code/later_period/` downloads them (NOAA PSL and Zenodo without an account, Copernicus CDS and NASA Earthdata with one) | 5 GB |
 | NARR and MERRA2 cell-level temperatures (`data/cells/`) | script 11 only; not publicly archived, available from the author on request (checksums and the original NASA request in `data/README.md`). `code/preprocessing/3_weather_to_ba/` documents how they were built from the NOAA and NASA files, but needs adapting to rerun | 5.1 GB |
 
-With the repository and the Zenodo archive alone, scripts 00b–09 and 12 reproduce every table and figure except those of the coarsening experiment and the perturbation analysis. The coarsening scripts (10, 10b, 10c) additionally need `data/era5land/`; the perturbation script (11) needs `data/era5land/` and `data/cells/`; 11b needs only the tracked output of 11. `data/README.md` documents the layout and provenance of each input file; `code/preprocessing/README.md` documents how the inputs were built.
+With the repository and the Zenodo archive alone, scripts 00b–09 and 12 reproduce every table and figure except those of the coarsening experiment and the perturbation analysis, and the perturbation results (11, 11b, 11c, 11d) can be regenerated from the archived BA-level intermediate with `CH3_PERTURB_STAGE2_ONLY=1` (see *Perturbation analysis*). The coarsening scripts (10, 10b, 10c) additionally need `data/era5land/`; stage 1 of the perturbation script (11), which builds the intermediate from the cell-level files, needs `data/era5land/` and `data/cells/`. `data/README.md` documents the layout and provenance of each input file; `code/preprocessing/README.md` documents how the inputs were built.
 
 ### Paths and environment variables
 
@@ -82,7 +92,9 @@ All input paths are defined once in `code/00_setup.R` and default to the `data/`
 | `CH3_COARSEN3X_DIR`, `CH3_COARSEN5X_DIR` | `<era5land>/coarsened_3x`, `<era5land>/coarsened_5x` | 10, 10b |
 | `CH3_CELL_DIR` | `<data>/cells` | 11, `code/later_period/3_build_weather.R` |
 | `CH3_LATER_RAW_DIR` | `<data>/later_period_raw` | `code/later_period/` |
-| `CH3_PERTURB_STAGE2_ONLY` | `0` | 11 (`1` reruns stage 2 from the saved intermediate) |
+| `CH3_PERTURB_STAGE2_ONLY` | `0` | 11 (`1` reruns stage 2 from the saved intermediate, in `output/intermediate/` or `data/perturbation/`) |
+| `CH3_BOOT_DRAWS` | `300` | 11c (number of weekly-block draws; the longer block lengths get half as many) |
+| `CH3_BOOT_SUMMARY_ONLY` | `0` | 11c (`1` skips the refits and rebuilds the summaries and the table from the saved draws in `output/intermediate/`) |
 
 ### Input file format
 
@@ -116,7 +128,11 @@ See `CHANGELOG.md`. In that run all nine reconstruction gates of script 11 passe
 
 On 2026-11-04, after a further review, two parts were rerun. `01_load_data.R` was rerun to write the NARR timing audit below; `output/all_data.RDS` is unchanged byte for byte. Stage 2 of script 11 was rerun with a stricter validation gate. All nine gates passed, and every output is unchanged except `perturbation_validation.csv`, which gained the `keys_unique` column.
 
-On 2026-11-06, scripts 12 (out-of-period validation) and 11b (gigawatt illustration) were added, with the 2019–2020 inputs built by `code/later_period/` (see *Out-of-period validation* below). Their outputs come from runs in the project on that day; no other output changed. The from-scratch test below covers the whole pipeline with them.
+On 2026-11-06, scripts 12 (out-of-period validation) and 11b (gigawatt illustration) were added, with the 2019–2020 inputs built by `code/later_period/` (see *Out-of-period validation* below). Their outputs come from runs in the project on that day; no other output changed. The from-scratch test of 2026-11-06 below covers the whole pipeline with them.
+
+On 2026-11-18, after the tenth review, scripts 11c (bootstrap intervals) and 11d (response specification) were added; 11b gained the coincident calculation, 12 the 2019-only and demand-footprint rows, 01c the residualized correlations, and 08b and 09 changed labels and colours. Their outputs come from runs in the project on that day (the bootstrap on 8 cores, 111 minutes); no other output changed. The from-scratch test of 2026-11-18 below reproduced every output, on both routes.
+
+On 2026-11-20 and 2026-11-21, `07b_ba_map.R` was rerun after the region numbers were moved to the visual centre of each region (then, for the three Florida regions, off the peninsula with leader lines) and the best-dataset map was dropped; `fig_ba_map_best_dataset.pdf` no longer exists. On 2026-11-23 and 2026-11-24, figure scripts were rerun for presentation changes only. `09_additional_figures.R`: the RMSE-by-BA figure (Figure 2; RMSE levels and ERA5-Land's percentage difference with Diebold-Mariano significance, all 31 BAs) redesigned and its two x-axes aligned; the Taylor diagram dropped (`fig_taylor_diagram.pdf` deleted); and the BA-level warming-response figure moved to this script from script 11 and redesigned as two appendix figures, `fig_perturbation_ba.pdf` (the three products' summer responses, and ERA5-Land's differences for summer and peak hours with BA-level 95% intervals from the bootstrap draws of 11c) and `fig_perturbation_map.pdf` (the summer differences on the map), in place of `fig_perturbation_sensitivity.pdf` (deleted). `07b_ba_map.R`: polygons simplified for display (the numbered overview `fig_ba_map_ids.pdf`, 4.6 MB, replaced by `fig_ba_regions_each.pdf`, one panel per region, 0.4 MB), with the map helpers moved to `functions.R`. `01c_temp_comparison.R`: the correlation heatmap replaced by a dot plot of the raw and residualized correlations. After its figure block was removed, stage 2 of `11_perturbation_analysis.R` was rerun from the saved intermediate. Every other output of these scripts was checked against its previous version: the CSV tables and the perturbation tables are byte-identical (`perturbation_validation.csv` differs only in its run timestamp) and the other figures pixel-identical at 150 dpi, and those figures were kept at their previous bytes. Later on 2026-11-24, after a consistency review of methods, code and text (CHANGELOG), `06_summary_tables.R` and `00b_ba_mapping.R` were rerun for caption changes only (the "Better" criterion of Table 4; the Region column of Tables 11–12) and `11d_response_specification.R` for one new output, `response_specification_fit_vs_contrast.csv`; every other output of the three scripts is byte-identical, and seven unchanged tables that differed only in their xtable date comment were kept at their previous bytes. On 2026-12-01, `11d_response_specification.R` was rerun (4.4 minutes on 4 cores) after it gained the gigawatt comparison of the baseline and lag specifications: one new output, `response_specification_gw.csv`, a new last column in `table_response_specification.tex`, and its three other CSVs byte-identical; and again the same day for a table change only (second panel restricted to the baseline and lag specifications), with all four CSVs byte-identical. Later on 2026-12-01, after a publication-readiness review of the text (CHANGELOG), `01c_temp_comparison.R` and `06_summary_tables.R` were rerun for a formatting change only (Tables 2 and 17 now use booktabs rules with the caption above, like the other tables) and stage 2 of `11_perturbation_analysis.R` from the saved intermediate for a caption change in `table_perturbation.tex` ("responses" in place of "sensitivity"); every other output of the three scripts is byte-identical, six tables that differed only in their xtable date comment and three figures that are pixel-identical at 150 dpi were kept at their previous bytes, and `perturbation_validation.csv` differs only in its run timestamp.
 
 **NARR timing audit.** `01_load_data.R` writes the evidence for the one-hour NARR correction to `tables/narr_timing_audit.csv`:
 - Each BA's archived hourly series was re-interpolated with a cubic spline from the hours of one UTC phase at a time. Only the 01, 04, …, 22 UTC hours reproduce it, to within 1.3e-9 °C. From the other two phases, the largest error is 0.7–1.0 °C.
@@ -126,6 +142,22 @@ On 2026-11-06, scripts 12 (out-of-period validation) and 11b (gigawatt illustrat
 - West BA 1's UTC offset was −6/−5 h (standard/daylight time) before the El Paso correction and is −7/−6 h after it.
 
 `code/audit/narr_timing_rawcheck.R` checks the correction against a raw NARR file. It is not part of `run_all.sh`, because it needs NOAA PSL's `air.2m.2016.nc` and the request-only `cells/narr_temp_by_cell.RDS`. On 2026-11-04 it sampled 25 cells at random. For every one, the archived values stamped 01, 04, 07 and 10 UTC on 2016-01-01 equal a raw grid cell's analyses at 00, 03, 06 and 09 UTC exactly. None of the 25 matches any raw grid cell at the analysis times themselves. The results are in `tables/narr_timing_rawcheck.csv`.
+
+**From-scratch test of 2026-11-18.** After the tenth review, the package was tested on two routes in one clean copy:
+- The repository files (the tracked files and the not yet committed ones) were copied into an empty folder, and every output, including `paper.pdf`, was deleted. The Zenodo archive (37 files) was unzipped into `data/`, where all SHA-256 checksums matched.
+- Route 1, the full pipeline: with `data/era5land/` and `data/cells/` linked in and no `CH3_*` environment variable set, all 25 scripts (00_setup and 00b–12, now including 11c and 11d) ran without errors in the order of `run_all.sh all`, in 268 minutes. The BA-level intermediate that stage 1 of script 11 built from the cell-level files has the archive's checksum (`351cb353…`).
+- Route 2, the public route: the cell-level link and the stage-1 intermediate were removed, and stage 2 of script 11 and scripts 11b, 11c and 11d were run again with `CH3_PERTURB_STAGE2_ONLY=1` from `data/perturbation/`, in 120 minutes. Every output of the four scripts is byte-identical to route 1's (21 files, including the bootstrap draws; `perturbation_validation.csv` differs only in its run timestamp, and the figure is pixel-identical).
+- The paper compiled from the regenerated outputs without errors or warnings (52 pages). Its text is identical to that of `paper.pdf` in this repository.
+- The wall times are in line with the earlier idle-machine runs and are used in the table above.
+
+Compared with the outputs in this repository (128 regenerated; the four tables written by the hand-run scripts, `narr_timing_rawcheck.csv`, `later_demand_release_checks.csv`, `later_weather_rebuild_validation.csv` and `later_demand_constituents.csv`, are not regenerated by `run_all.sh`):
+
+| Result | Files |
+|--------|------:|
+| Byte-identical, including every CSV and RDS output except the one below | 99 |
+| Identical except the run timestamp (`perturbation_validation.csv`) | 1 |
+| Identical except the xtable date comment | 10 |
+| Identical text and rendering (pixel-identical at 150 dpi), differing only in the embedded creation date (PDF figures) | 18 |
 
 **From-scratch test of 2026-11-06.** The package was tested again after scripts 11b and 12 were added:
 - The repository files (the tracked files and the new, not yet committed ones) were copied into an empty folder, and every output, including `paper.pdf`, was deleted.
@@ -164,15 +196,15 @@ Compared with the outputs in this repository:
 
 `bash run_all.sh` runs the core analysis (scripts 00b–09 and 12) in the order below; `bash run_all.sh all` adds the coarsening and perturbation scripts. Each script's console output goes to `logs/`, and the run stops at the first failure. `Rscript code/00_setup.R` on its own checks that the BA-level inputs are in place; every script sources it.
 
-To run scripts one at a time, keep this order. Each script reads only outputs of scripts above it (`ALL_DATA` is `output/all_data_aligned.RDS` from 01b).
+To run scripts one at a time, keep this order. Each script reads only outputs of scripts above it (`ALL_DATA` is `output/all_data_aligned.RDS` from 01b), with one exception: the two warming-response figures of `09_additional_figures.R` need the outputs of 11 and the bootstrap draws of 11c (with them, 09 also writes `perturbation_ba_intervals.csv`, the BA-level ERA5-Land-minus-other differences with their 95% percentile intervals, the source of the figure's filled symbols and of the "28 of 31" and "31 of 31" counts in Section 4.3). Without them the script skips those figures, and `run_all.sh all` runs it again after 11d.
 
 | Script | Reads outputs of | Time (min) | Peak RAM (GB) |
 |--------|------------------|-----------:|--------------:|
 | `00b_ba_mapping.R` | — | <1 | 0.2 |
 | `01_load_data.R` | — | <1 | 1.4 |
 | `01b_align_samples.R` | 01 | <1 | 1.9 |
-| `01c_temp_comparison.R` | 01b | <1 | 1.7 |
-| `02_insample_r2.R` | 01b | 2–3 | 2.2 |
+| `01c_temp_comparison.R` | 01b | <1 | 2.2 |
+| `02_insample_r2.R` | 01b | 2–3 | 2.3 |
 | `02b_optimal_splines_comparison.R` | 01b, 02 | 56–120 | 11.8 |
 | `03_cross_validation.R` | 01b, 02 | 4–6 | 1.8 |
 | `04_diebold_mariano.R` | 01b | 7–11 | 2.4 |
@@ -180,22 +212,29 @@ To run scripts one at a time, keep this order. Each script reads only outputs of
 | `05_seasonal_analysis.R` | 01b | 2–3 | 1.7 |
 | `08_robustness.R` | 01b, 02 | 4 | 4.3 |
 | `08b_extreme_temp.R` | 01b | 5 | 1.9 |
+| `08c_common_mask.R` | 01b, 03; the cleaned demand release under `data/later_period_raw/` | 5 | ≈2 |
 | `06_summary_tables.R` | 02, 03, 04, 05 | <1 | 0.2 |
 | `07_publication_figures.R` | 01, 02, 04, 05 | <1 | 1.0 |
-| `07b_ba_map.R` | 00b, 02 | <1 | 0.9 |
-| `09_additional_figures.R` | 01c, 03, 05, 08 | <1 | 0.3 |
-| `12_later_period.R` | 01b, 03, 04 | 3–4 | 5.0 |
-| `10c_native_control.R` | 01b | 28–83 | 16.0 |
+| `07b_ba_map.R` | — | <1 | 0.9 |
+| `09_additional_figures.R` | 03, 04, 05, 08; 11 and 11c for the warming-response figures | <1 | 0.7 |
+| `12_later_period.R` | 01b, 03, 04 | 3–4 | 5.7 |
+| `10c_native_control.R` | 01b | 28–83 | 16.2 |
 | `10_coarsening_experiment.R` | 01b, 10c | 5 | 32.7 |
 | `10b_coarsen_merra2_res.R` | 01b, 10, 10c | 4 | 14.4 |
+| `10e_coarsening_temp_diff.R` | 01b, 10, 10b, 10c | <1 | ≈2 |
+| `10d_era5_vs_era5land.R` | 01b, 03, 10b; `data/era5_0p25/` or the archived BA series | 5 | ≈3 |
+| `08d_terrain_regression.R` | 01b, 03, 04, 10b; `data/terrain/` | 1 | ≈5 |
 | `11_perturbation_analysis.R` | 01, 01b | 27–113 | 29.1 |
-| `11b_perturbation_gw.R` | 01b, 11 | <1 | 0.6 |
+| `11b_perturbation_gw.R` | 01b, 11 | <1 | 2.3 |
+| `11c_perturbation_bootstrap.R` | 01b, 11, 11b | 111–112 | 3.0 |
+| `11d_response_specification.R` | 01b, 03, 11 | 4–8 | 2.9 |
 
-Times and peak RAM span the from-scratch tests of 2026-10-28, 2026-10-29 and 2026-11-03 and the full run of 2026-11-02 described under *Verification*; those of 11b and 12 come from the runs of 2026-11-06. All were on an Apple M1 Max with 10 cores, 64 GB RAM and R 4.5.2, so they are indicative:
-- On an otherwise idle machine (2026-11-02 and 2026-11-03), the whole pipeline took 147 minutes, including 84 minutes for the core analysis.
+Times and peak RAM span the from-scratch tests of 2026-10-28, 2026-10-29, 2026-11-03 and 2026-11-18 and the full run of 2026-11-02 described under *Verification*; those of 11b and 12 also cover the runs of 2026-11-06, and those of 08c, 08d and 10d come from their first runs on 2026-12-07 (RAM from the process size observed during the run, so approximate). All were on an Apple M1 Max with 10 cores, 64 GB RAM and R 4.5.2, so they are indicative:
+- On an otherwise idle machine (2026-11-02 and 2026-11-03), the pipeline of 21 scripts took 147 minutes, including 84 minutes for the core analysis.
 - In the 2026-10-29 test, a background system process used more than one core, which roughly doubled the time of the parallelized scripts (02b, 10c, 11).
+- In the 2026-11-18 test, the full pipeline of 25 scripts took 268 minutes: 88 for the core analysis (00b–09 and 12), 68 for the coarsening and perturbation scripts 10c–11b and 11d, and 112 for the bootstrap (11c). The archive route (stage 2 of script 11 from `data/perturbation/`, then 11b–11d) took 120 minutes, of which 3.4 for stage 2 of script 11 (3.2 GB).
 
-Peak RAM is the largest measured value. For 08, which fits its 375-model spline grid in parallel on (cores − 2) forked workers, and for 12, which forks workers in the same way, it is that of the largest single process. The core analysis takes 1.4–2.5 hours and needs about 12 GB of RAM; the coarsening and perturbation scripts need up to about 33 GB.
+Peak RAM is the largest measured value. For 08, which fits its 375-model spline grid in parallel on (cores − 2) forked workers, and for 11c, 11d and 12, which fork workers in the same way, it is that of the largest single process. The core analysis takes 1.5–2.5 hours and needs about 12 GB of RAM; the coarsening and perturbation scripts need up to about 33 GB, and the bootstrap about two hours on 8 cores.
 
 ### Coarsening experiment (scripts 10, 10b, 10c)
 
@@ -210,6 +249,16 @@ These scripts need, beyond `ALL_DATA` from 01b: `data/shapefiles/`, `data/popula
 1. `10c_native_control.R` — processes native 0.1° through same terra pipeline (needs: ALL_DATA + native NetCDF files)
 2. `10_coarsening_experiment.R` — 3x coarsening (needs: ALL_DATA + 3x coarsened NetCDF + native control from step 1)
 3. `10b_coarsen_merra2_res.R` — 5x coarsening + combined table (needs: ALL_DATA + 5x coarsened + 3x results from step 2 + native control from step 1; generates `table_coarsening_summary.tex`)
+4. `10e_coarsening_temp_diff.R` — the mean absolute hourly difference between each arm's BA-level temperature (0.3°, 0.5°, native control) and the ERA5-Land series of the aligned sample, by BA and by interconnect (needs: ALL_DATA and the `DW*_era5_{coarse,coarse5x,native_control}.RDS` files of steps 1–3; writes `coarsening_temp_diff.csv` and `coarsening_temp_diff_by_ba.csv`, the source of the "0.03 to 0.37 °C" sentence of Section 4.4; under a minute)
+5. `10d_era5_vs_era5land.R` — ERA5, the 31 km atmospheric reanalysis from which ERA5-Land is derived (a diagnostic in Section 4.4, not a fourth candidate product), on its 0.25° delivery grid (needs: ALL_DATA, `cv_results_all.csv` from 03, `coarsening_experiment_full.csv` from 10b, and either the 36 monthly files in `data/era5_0p25/` from `10d_download_era5_0p25.py` or the archived BA series `data/ba_inputs/weather_era5_0p25.RDS`)
+
+**ERA5 against ERA5-Land (`10d_era5_vs_era5land.R`).** ERA5 enters the paper only as a parent-product benchmark (Section 4.4), not as a fourth candidate product: the main comparison is designed as a contrast of three independent reanalysis systems, and ERA5 belongs to the same system as ERA5-Land. ERA5-Land is ECMWF's land-surface model rerun offline at 9 km, forced by ERA5 (31 km) with an elevation correction, without data assimilation of its own; ERA5 and ERA5-Land therefore share the atmosphere, the observations and the assimilation and differ only in the land rerun. The script builds population weights on the 0.25° grid exactly as `code/later_period/3_build_weather.R` does for ERA5-Land (SEDAC counts summed over 32 × 32 blocks, interpolated bilinearly, times each cell's share inside the region), computes the BA series (815,424 BA-hours; saved to `data/ba_inputs/weather_era5_0p25.RDS` when absent, otherwise the rebuild must equal the archived file), replaces the ERA5-Land weather columns of the aligned sample by ERA5's on the same hours, and runs the Weather Model's leave-one-year-out cross-validation and the Diebold-Mariano tests with weekly blocks against ERA5-Land, NARR and MERRA2. Outputs: `era5_0p25_by_ba.csv` (RMSE, R², DM statistics and p-values, the main products' RMSE, the coarsened arms, and the BA-level temperature agreement with ERA5-Land), `era5_0p25_summary.csv` (regional means and counts) and `table_era5_vs_era5land.tex` (Section 4.4). Result: ERA5 keeps most of ERA5-Land's advantage (RMSE vs NARR −8.1/−3.4/−11.9% East/West/ERCOT against ERA5-Land's −9.8/−3.4/−17.7%); in descriptive terms, the increment associated with the ERA5-Land product is about a sixth of the gap in the East, a third in ERCOT and none in the West; the comparison does not separate resolution, elevation adjustment, land masking and the offline land model within that increment. Runs in about 5 minutes from the monthly files (the BA series takes under a minute).
+
+### Imputed-hours and terrain checks (scripts 08c, 08d)
+
+**Imputed demand hours (`08c_common_mask.R`).** The cleaned EIA-930 demand of Ruggles et al. (2020) replaces hours flagged as missing or anomalous (`category` ≠ `OKAY`) by imputed values. The script reads the `category` field of every constituent balancing authority of the 31 regions from `release_2019_Oct` under `data/later_period_raw/demand/v1.2/` (downloaded by `code/later_period/1_download_public.sh`; twelve generation-only constituents have no demand file and contribute no demand), marks for every region-hour whether any constituent is imputed (strict mask) and whether imputed constituents carry more than 1% of the region's demand (loose mask), and compares the products on the remaining hours in two ways: with the held-out residuals of the main analysis (Weather Model, leave-one-year-out) evaluated on the masked hours, and with the models re-estimated on the strict-mask hours. RMSE is fold-averaged as in script 03, and the all-hours rows must reproduce `cv_results_all.csv` (checked to 1e-10); Diebold-Mariano tests use weekly blocks as in script 04. Without the demand release the script writes a note and exits, so that `run_all.sh` can run from the Zenodo archive alone. Outputs: `common_mask_hours.csv` (share of masked hours and of imputed demand by BA), `common_mask_by_ba.csv`, `common_mask_summary.csv` (Section 4.5). Result: 3.0/4.4/0.9% of hours are masked in East/West/ERCOT; the regional mean ERA5-Land–NARR differences move from −9.8/−3.4/−17.7% to −10.5/−3.5/−18.0%, no count of BAs with lower RMSE changes, and the counts of significant tests change by at most one. About 5 minutes.
+
+**Terrain regression (`08d_terrain_regression.R`).** Tests the Discussion's terrain explanation of the Western exceptions. From `data/terrain/etopo2022_60s_conus.tif` (ETOPO 2022 one-arc-minute elevation, NOAA NCEI; see `data/README.md` for how the crop was saved) and `data/population/uspop10.tif` resampled to its cells, the script computes for each region the population-weighted mean and SD of elevation over land cells, the population-weighted mean of the SD of elevation within 0.1°, 0.3° and 0.5° blocks (the sub-grid relief a product on the ERA5-Land, NARR or MERRA2 grid cannot resolve), the area in NAD83 Conus Albers (EPSG:5070) and the mean demand, and relates them to the ERA5-Land–NARR RMSE difference, the Diebold-Mariano statistic (03, 04) and the 0.3° coarsening loss (10b) by Spearman correlations and regressions with HC3 standard errors, within the West, within the East, and pooled with a region effect (ERCOT, one observation, is left out of the pooled regressions). Cells are assigned by their centres; exact coverage fractions of the detailed polygons take over half an hour at this resolution and change nothing. Outputs: `terrain_by_ba.csv`, `terrain_correlations.csv`, `terrain_regressions.csv` (Discussion). Result: within the West the ERA5-Land lead is unrelated to relief (Spearman −0.05) and related to region area (0.63, p = 0.01; 4.0 percentage points per log unit of area); the East shows neither relation. About 1 minute.
 
 ### Perturbation analysis (script 11)
 
@@ -237,9 +286,15 @@ The ERA5-Land population-weight file of the original preprocessing indexes the o
 
 **Run order:** after 01 and 01b (it reads `ALL_DATA` and 01's `era5land_weight_mass.csv`); independent of 10–10c but shares their ERA5-Land inputs and weight construction.
 
-**Outputs:** `perturbation_sensitivity.csv` (BA-level: % changes, baseline and perturbed summed predicted demand per window, fitted CDH/HDH coefficients, Duan smearing factor `smear`, mean summer ΔCDH and winter ΔHDH), `perturbation_smearing_check.csv` (regional totals with and without BA-specific smearing factors, by window and shift), `perturbation_summary.csv` (regional equal-BA means and regional totals, i.e. the change in summed predicted demand across the region's BAs within each window), `perturbation_paired.csv` (paired cross-product differences across BAs with descriptive standard errors, sd/√n, which do not reflect estimation uncertainty or dependence across BAs), `perturbation_stability.csv` (regional means from leave-one-year-out refits), `perturbation_decomposition.csv` (BA-level CDH/HDH decomposition per window and shift, with the fitted coefficients and the retained ERA5-Land weight masses of the archived inputs, `m_archived`, and of this script's reconstruction, `m_recon`), `perturbation_decomposition_summary.csv` (its equal-BA means and regional totals), `perturbation_validation.csv`, `table_perturbation.tex`, `table_perturbation_decomposition.tex` and `table_perturbation_stability.tex` (appendix), `fig_perturbation_sensitivity.pdf`.
+**Outputs:** `perturbation_sensitivity.csv` (BA-level: % changes, baseline and perturbed summed predicted demand per window, fitted CDH/HDH coefficients, Duan smearing factor `smear`, mean summer ΔCDH and winter ΔHDH), `perturbation_smearing_check.csv` (regional totals with and without BA-specific smearing factors, by window and shift), `perturbation_summary.csv` (regional equal-BA means and regional totals, i.e. the change in summed predicted demand across the region's BAs within each window), `perturbation_paired.csv` (paired cross-product differences across BAs with descriptive standard errors, sd/√n, which do not reflect estimation uncertainty or dependence across BAs), `perturbation_stability.csv` (regional means from leave-one-year-out refits), `perturbation_decomposition.csv` (BA-level CDH/HDH decomposition per window and shift, with the fitted coefficients and the retained ERA5-Land weight masses of the archived inputs, `m_archived`, and of this script's reconstruction, `m_recon`), `perturbation_decomposition_summary.csv` (its equal-BA means and regional totals), `perturbation_validation.csv`, `table_perturbation.tex`, `table_perturbation_decomposition.tex` and `table_perturbation_stability.tex` (appendix). The appendix figures of the BA-level responses (`fig_perturbation_ba.pdf`, `fig_perturbation_map.pdf`) are drawn from these outputs and the bootstrap draws of 11c by `09_additional_figures.R`.
 
-**Gigawatt illustration (`11b_perturbation_gw.R`).** Applies each BA's percentage response from `perturbation_sensitivity.csv` to the BA's observed mean demand in the same hours (its peak hours, as defined above, and its summer hours) and sums over the BAs of each region. The result, `perturbation_gw.csv`, gives the model-implied increase in GW and TWh under each product's models and the differences between them. Regional peak figures are non-coincident, because each BA is evaluated in its own peak hours. The script also values the differences in peak demand at an illustrative capacity price of $100 per kW-year; PJM's capacity auction for 2025/2026 cleared at $269.92 per MW-day, that is, $98.5 per kW-year. It needs only the outputs of 01b and 11, not the cell-level files.
+**Running from the archived intermediate.** `data/perturbation/perturbation_ba_degree_hours.RDS` in the Zenodo archive is the stage-1 intermediate of 2026-11-02 (checksum in the manifest and in `data/README.md`). With `CH3_PERTURB_STAGE2_ONLY=1`, script 11 reads it from `output/intermediate/` if stage 1 has run locally and otherwise from `data/perturbation/` (`perturbation_intermediate()` in `00_setup.R`, which stops with a message if neither exists), re-validates it against the aligned data and regenerates every perturbation output; scripts 11b–11d read it the same way. This route reproduces the model results without the cell-level files; it does not reproduce the construction of the intermediate.
+
+**Gigawatt illustration (`11b_perturbation_gw.R`).** Puts the responses on the observed demand of 2016–2018 in two ways. (A) Non-coincident, `perturbation_gw.csv`: each BA's percentage response from `perturbation_sensitivity.csv` applied to the BA's observed mean demand in its own peak hours (top 1%, as in script 11) and summer hours, summed over the region's BAs. (B) Coincident, `perturbation_coincident.csv`: each BA's hourly warming factor exp(b_C ΔCDH + b_H ΔHDH), from the fitted coefficients and the BA-hour degree-hour changes of the intermediate, applied to the BA's observed demand in that hour, the BAs added at the same UTC hour over the hours they all cover; reported per year and averaged: the change over the observed regional peak window (top 1% of hours of the observed regional sum within each year) and the change in the regional maximum. `table_perturbation_gw.tex` shows both at +2 °C. The cross-product differences in peak demand are also expressed as an illustrative capacity-payment equivalent at $100 per kW-year (PJM's 2025/2026 auction cleared at $269.92 per MW-day of unforced capacity, $98.5 per kW-year); this is neither a capital cost nor a welfare loss. Needs the outputs of 01b and 11 and the intermediate.
+
+**Bootstrap intervals (`11c_perturbation_bootstrap.R`).** Refits every BA × product Weather Model on resampled calendar blocks and recomputes the +1/+2 °C responses, so that the differences between products get 95% percentile intervals. Within each year the local calendar is cut into blocks of L weeks; a draw assigns to every block position and year slot a source year drawn with replacement from 2016–2018, the same assignment for all BAs and products, which preserves the seasonal coverage and the dependence across BAs and products. L = 1 (300 draws) is the main setting, L = 2 and 4 (150 draws each) the sensitivity. Refits use the full-sample model matrix (spline knots fixed) on the resampled rows and are evaluated on all hours; the draws are generated from a fixed seed in the parent process, so results do not depend on the number of cores. With the full sample in place of a draw, the script reproduces the responses of script 11 and the peak-window changes of 11b to 1e-8, and stops otherwise. Outputs: `perturbation_bootstrap.csv` (estimate, interval, bootstrap SD and share of positive draws for each product and pair, quantity, perturbation, region and block length) and `table_perturbation_bootstrap.tex`; the draws go to `output/intermediate/perturbation_bootstrap_draws.RDS`, from which `CH3_BOOT_SUMMARY_ONLY=1` rebuilds the summaries and the table in seconds. Inference is conditional on the three study years.
+
+**Temperature-response specification (`11d_response_specification.R`).** Refits the Weather Model with four alternatives on the same matched hours (hours with a complete 24-hour history), regions, calendar controls and leave-one-year-out splits: the preceding 24 hours' mean degree hours added; hinges at 17 and at 16 °C; a piecewise-linear response with knots at 16 and 18 °C. All degree hours come from the intermediate (cell-level, thresholds 18, 17, 16). For each specification and product: fold-averaged out-of-sample RMSE, Diebold-Mariano tests on weekly means (ERA5-Land vs. NARR and vs. MERRA2), and the summer response to +1/+2 °C with every temperature term shifted, lagged terms included; responses are reported where the thresholds allow (+1 and +2 °C for the baseline and lag specifications, +1 °C for the 17 °C hinge). The table also gives each specification's RMSE relative to the baseline's (mean of the three products): every alternative fits better out of sample than the baseline, the lag specification by 10–16% in the East and ERCOT and 4–10% in the West (in 29–31 of 31 BAs for each product), the lower hinges and the two-knot response by 1–6%. With the baseline terms it reproduces the fold-averaged RMSE of script 03 within 0.8% (the first day of 2016 is dropped and ERA5-Land's reconstruction differs slightly from the archived inputs). For the baseline and lag specifications it also puts the hourly warming factors of the full-sample fits on the observed demand as script 11b does (coincident peak window, annual maximum, summer energy; BAs added at the same UTC hour, per year and as the mean of years), on its own hours, so that the gigawatt contrast of Section 4.3 can be compared across the two specifications; its baseline reproduces 11b's Eastern +2 °C peak-window contrast closely (checked, tolerance 0.5 GW). Outputs: `response_specification.csv`, `response_specification_by_ba.csv`, `response_specification_fit_vs_contrast.csv` (by BA, the lag specification's percentage RMSE reduction for ERA5-Land and NARR and the change in their summer response contrast, with the Spearman correlation across BAs quoted in Section 4.5), `response_specification_gw.csv` (by specification, product, warming and year), `table_response_specification.tex` (first panel: fit under all five specifications; second panel: the warming responses and the Eastern peak-window contrast under the baseline and lag specifications only, the two that can be shifted by one and two degrees; the 17 °C hinge's +1 °C response is in the CSV and quoted in the text).
 
 ### Out-of-period validation (script 12 and `code/later_period/`)
 
@@ -255,7 +310,7 @@ The primary window is January 2019 to June 2020 in local time. Its demand comes 
 2. each later-period product's hour-to-hour temperature changes line up with ERA5-Land's at lag 0;
 3. its cross-validation code, restricted to 2016–2018, reproduces `cv_results_all.csv` of script 03.
 
-**Outputs** (`output/tables/`): `later_summary.csv` (one row per product pair, evaluation and window, with the number of BAs with lower RMSE, the regional RMSE differences and the significant Diebold-Mariano results), `table_later_period.tex`, `later_cv_by_ba.csv`, `later_cv_dm.csv`, `later_cv_seasonal.csv`, `later_frozen_by_ba.csv`, `later_frozen_summary.csv`, `later_frozen_dm.csv`, `later_timing_check.csv`, `later_weather_by_year.csv` and `later_demand_changes.csv` (year-on-year changes in mean log demand by BA and half-year). The hourly residuals go to `output/intermediate/`, which is not tracked.
+**Outputs** (`output/tables/`): `later_summary.csv` (one row per product pair, evaluation and window, with the number of BAs with lower RMSE, the regional RMSE differences and the significant Diebold-Mariano results; the windows include 2019 alone, the halves of 2020, and the extended window without East BA 13, see below), `table_later_period.tex`, `later_cv_by_ba.csv`, `later_cv_dm.csv`, `later_cv_seasonal.csv`, `later_frozen_by_ba.csv`, `later_frozen_summary.csv`, `later_frozen_dm.csv`, `later_timing_check.csv`, `later_weather_by_year.csv` and `later_demand_changes.csv` (year-on-year changes in mean log demand by BA and half-year). The hourly residuals go to `output/intermediate/`, which is not tracked.
 
 **Products.** `LATER_PRODUCTS` in `00_setup.R` lists the products with later-period inputs, all three; the script evaluates every pair.
 
@@ -264,7 +319,7 @@ The primary window is January 2019 to June 2020 in local time. Its demand comes 
 1. `bash code/later_period/1_download_public.sh` downloads NARR `air.2m.YYYY.nc` for 2015–2020 from NOAA PSL and versions 1.2 and 1.4 of the cleaned EIA-930 demand from Zenodo, which it checks against Zenodo's MD5 sums. No account is needed.
 2. `python3 code/later_period/1b_download_era5land.py 2019 2020` downloads the ERA5-Land monthly files with the request used for 2016–2018. It needs `cdsapi` and a Copernicus CDS key.
 3. `python3 code/later_period/1c_download_merra2.py 2019-01-01 2020-12-31` downloads the 731 MERRA2 daily subsets (190 MB, about 4 minutes) through NASA's Earthdata Cloud OPeNDAP service, after `python3 code/later_period/1c_download_merra2.py validation` for twelve validation days of 2016–2018. It needs `requests` and a NASA Earthdata login in `~/.netrc`, with the application "NASA GESDISC DATA ARCHIVE" approved in the Earthdata profile.
-4. `Rscript code/later_period/2_build_demand.R` builds the demand of the 31 regions. It stops unless the same code reproduces the sample's demand from `release_2019_Oct`.
+4. `Rscript code/later_period/2_build_demand.R` builds the demand of the 31 regions. It stops unless the same code reproduces the sample's demand from `release_2019_Oct` and unless `release_2020_Oct` provides every constituent of the sample. It writes `later_demand_constituents.csv`, the constituents each release provides with their coverage, mean demand and share of zero hours: the 2025 release omits NSB (New Smyrna Beach, a constituent of East BA 13, about 0.5% of its demand) and reports AEC (East BA 1) as zero from September 2021, outside the window used here. Script 12 therefore also reports the extended-window results without East BA 13.
 5. `Rscript code/later_period/3_build_weather.R validate narr era5 merra2` builds the three weather series (the NARR and MERRA2 parts take minutes, the ERA5-Land part about an hour). It first rebuilds the analysis period from the raw files and stops unless that matches the sample.
 
 Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018 ERA5-Land files for its validation, and the NARR weight file `data/cells/narr_popweight.RDS`, which is available on request (for MERRA2, `merra2_popweight.RDS`). The ERA5-Land weights are built from the archived population grid and polygons and equal those of script 11.
@@ -312,6 +367,7 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 
 ### 01c_temp_comparison.R (NEW -- temperature comparison)
 - **Key improvement**: Direct comparison of temperature data across datasets before demand modeling results
+- Correlations of the residualized series: each product's temperature, CDH and HDH regressed on the demand model's calendar controls (trend and the interacted splines), then correlated across products per BA, with residual-SD ratios (`temp_residual_correlations.csv`, `temp_residual_summary.csv`); the raw hourly correlations are dominated by the diurnal and seasonal cycles
 - Per-BA summary statistics: mean, std, min, max temperature, for all 31 BAs (East, West, ERCOT)
 - Pairwise correlations between datasets
 - Bias analysis: mean bias, MAE, RMSD between dataset pairs
@@ -337,12 +393,12 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 - **Key improvement**: The original only did cross-validation for BA1. This extends to all 31 BAs.
 - Leave-one-year-out CV (3 folds: 2016, 2017, 2018)
 - Reports out-of-sample R² and RMSE for Weather and Climate models
-- Compares in-sample vs out-of-sample results, and prints the held-out numbers quoted in the paper (RMSE differences relative to NARR, the number of BAs where ERA5-Land is best, the MWh illustration)
+- Compares in-sample vs out-of-sample results, and prints the out-of-sample numbers quoted in the paper (RMSE differences relative to NARR, the number of BAs where ERA5-Land is best, the MWh illustration)
 - Outputs: `output/cv_results.RDS`, CSV tables
 
 ### 04_diebold_mariano.R (NEW analysis)
-- **Key improvement**: Tests whether held-out squared errors differ significantly between datasets
-- Implements the Diebold-Mariano (1995) test on leave-one-year-out residuals. The hourly loss differential is strongly autocorrelated (daily and weekly cycles), so it is averaged within calendar weeks (days 1–7, 8–14, … of each held-out year) and the test uses a Newey-West (Bartlett) variance of the weekly means with bandwidth floor(4 (n/100)^(2/9)) = 4 weeks
+- **Key improvement**: Tests whether out-of-sample squared errors differ significantly between datasets
+- Implements the Diebold-Mariano (1995) test on leave-one-year-out residuals. The hourly loss differential is strongly autocorrelated (daily and weekly cycles), so it is averaged within calendar weeks (days 1–7, 8–14, … of each left-out year) and the test uses a Newey-West (Bartlett) variance of the weekly means with bandwidth floor(4 (n/100)^(2/9)) = 4 weeks
 - Pairwise comparisons: ERA5 vs NARR, MERRA2 vs NARR, ERA5 vs MERRA2, plus a Benjamini-Hochberg correction across the 31 ERA5-Land vs NARR weather-model tests
 - Outputs: `output/dm_results.RDS`, `tables/dm_tests_all.csv`, `tables/dm_bh_correction.csv`
 
@@ -351,13 +407,13 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 - Outputs: `tables/dm_bandwidth_sensitivity.csv` (significant wins by variant and region), `tables/dm_bandwidth_sensitivity_detail.csv`
 
 ### 05_seasonal_analysis.R (NEW analysis)
-- Decomposes held-out performance by season (Winter/Spring/Summer/Fall)
-- Uses leave-one-year-out held-out predictions (not in-sample)
+- Decomposes out-of-sample performance by season (Winter/Spring/Summer/Fall)
+- Uses leave-one-year-out predictions (not in-sample)
 - Reports RMSE by season, region, and dataset
 - Outputs: `output/seasonal_results.RDS`, CSV summary tables
 
 ### 06_summary_tables.R
-- Generates LaTeX-formatted tables. Those the paper includes are `table2_r2_{east,west}_{weather,climate}.tex` (in-sample R² by BA), `table_cv_summary.tex` (held-out R²), `table_dm_summary_main.tex` (DM test summary) and `table4_seasonal_rmse.tex` (seasonal held-out RMSE). The paper's Table 1 (dataset characteristics) is typed in `paper.tex`; `table1_datasets.tex` and `table3_dm_summary.tex` are not used
+- Generates LaTeX-formatted tables. Those the paper includes are `table2_r2_{east,west}_{weather,climate}.tex` (in-sample R² by BA), `table_cv_summary.tex` (out-of-sample R²), `table_dm_summary_main.tex` (DM test summary) and `table4_seasonal_rmse.tex` (seasonal out-of-sample RMSE). The paper's Table 1 (dataset characteristics) is typed in `paper.tex`; `table1_datasets.tex` and `table3_dm_summary.tex` are not used
 - Outputs: `.tex` files in `output/tables/`
 
 ### 07_publication_figures.R
@@ -373,7 +429,7 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 
 ### 08_robustness.R (NEW analysis)
 - Spline DF sensitivity: in-sample adjusted R² of ERA5-Land and NARR for every Eastern BA with hour-of-day and hour-of-year spline df each in {4,…,8} (375 BA × df combinations, fitted in parallel); `tables/robustness_spline_df.csv`
-- Peak vs off-peak hours: compares in-sample RMSE during hours 11–20 with other hours (not reported in the paper; the paper's subsample results are held-out)
+- Peak vs off-peak hours: compares in-sample RMSE during hours 11–20 with other hours (not reported in the paper; the paper's subsample results are out-of-sample)
 - Residual autocorrelation: reports the AR(1) correlation of residuals (motivates the HAC treatment in the DM tests)
 - Outputs: `output/robustness_results.RDS`, CSV tables
 
@@ -385,6 +441,14 @@ Steps 4 and 5 need the outputs of 00b and 01b. Step 5 also needs the 2016–2018
 - `dm_test()` / `dm_test_ba()`: Diebold-Mariano test (weekly means by default; hourly with an explicit bandwidth for 04b)
 - `get_season()` / `seasonal_r2()`: Seasonal decomposition helpers (winter = December–February, spring = March–May, summer = June–August, fall = September–November, local months)
 - `set_local_time()`: Recomputes a BA's local-time columns from UTC (used for El Paso Electric, West BA 1)
+- `LCC_CRS`, `read_lcc()`, `simplify_for_display()`: Map helpers for 07b and 09 (package sf): the archived polygons projected to the Lambert Conformal Conic of the original shapefiles, and the display geometry (parts under 25 km² dropped, outlines simplified with a 1 km tolerance)
+
+## Licence
+
+- **Code:** MIT licence (`LICENSE`), for everything in this repository except the archived preprocessing scripts in `code/preprocessing/`. Those were written in 2020–2022 for Roberts et al. (2022) and the dissertation and are included unchanged as a record of how the inputs were built; ask the author before reusing them.
+- **Derived data on Zenodo:** Creative Commons Attribution 4.0 International (CC BY 4.0), set on the Zenodo record.
+- **Paper:** the text and figures of the manuscript are not covered by these licences.
+- **Third-party data** keep their own terms (`data/README.md`, "Licences and attribution"). ERA5-Land and ERA5 are licensed CC BY 4.0 by the Copernicus Climate Change Service: the BA-level series of this package contain modified Copernicus Climate Change Service information 2026, and neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
 
 ## Data provenance
 
@@ -416,6 +480,10 @@ The download scripts are Python 3: `cdsapi` and `xarray` for ERA5-Land (`code/pr
 9. **ERCOT unified analysis** -- All three datasets compared for ERCOT
 10. **Proper summary tables** -- LaTeX-ready tables (original only had figures)
 11. **CDH/HDH coefficient comparison** -- Do datasets imply different temperature sensitivity? (fitted coefficients per BA and product in `perturbation_sensitivity.csv`, script 11)
-12. **Model-implied perturbation analysis** -- Uniform +1°C/+2°C perturbation of grid-cell temperatures (degree hours recomputed per cell, validated against the aligned BA data) through fitted demand models quantifies how dataset choice affects projected demand sensitivity to warming, with paired cross-product differences and leave-one-year-out stability checks
+12. **Model-implied perturbation analysis** -- Uniform +1°C/+2°C perturbation of grid-cell temperatures (degree hours recomputed per cell, validated against the aligned BA data) through fitted demand models quantifies how dataset choice affects model-implied demand sensitivity to warming, with paired cross-product differences and leave-one-year-out stability checks
 13. **Gigawatt illustration** -- The warming responses applied to observed peak-hour and summer demand, in GW and TWh, with an illustrative capacity value (script 11b)
-14. **Out-of-period validation** -- ERA5-Land vs. NARR on January 2019–June 2020, outside the estimation period: extended cross-validation and forecasts by the 2016–2018 models (script 12; inputs built by `code/later_period/`)
+14. **Out-of-period validation** -- all three products on January 2019–June 2020, outside the estimation period: forecasts by the 2016–2018 models (errors as they are, 2019 alone, level-adjusted) and extended cross-validation (script 12; inputs built by `code/later_period/`)
+15. **Coincident peak demand** -- hourly warming factors on observed demand, BAs added at the same hour: changes in the observed regional peak window and in the regional maximum (script 11b)
+16. **Block-bootstrap intervals** -- for the warming responses and, above all, the differences between products (script 11c)
+17. **Temperature-response specifications** -- lagged exposure, other hinges and a two-knot response: fit ranking and warming contrasts (script 11d)
+18. **Residualized temperature comparison** -- cross-product correlations after the calendar controls (script 01c)

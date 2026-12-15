@@ -1,0 +1,37 @@
+\begin{table}[htbp]
+\centering
+\caption{Temperature-response specifications: out-of-sample fit and warming responses by product. Every specification keeps the calendar controls, the matched hours (hours with a complete 24-hour history), the leave-one-year-out splits and the population-weighted degree hours computed at the grid-cell level. ``RMSE vs.\ baseline'' is a specification's fold-averaged out-of-sample log-demand RMSE relative to the baseline's, averaged over the three products (regional means); ``ERA5-Land vs.\ NARR'' is ERA5-Land's RMSE relative to NARR's under that specification, ``Lower'' the number of the 31 BAs in which ERA5-Land's RMSE is below NARR's, and ``Signif.'' the BAs in which a Diebold-Mariano test on weekly means favors ERA5-Land / NARR at the 5\% level. The summer responses are equal-BA regional means of the percentage change in predicted summer demand under a $+1^\circ$C perturbation of every temperature term, lagged terms included, and the last column is the ERA5-Land $-$ NARR difference in the model-implied increase of coincident Eastern peak-window demand under $+2^\circ$C, the calculation of Table~\ref{tab:perturbation_gw} on the hours of this table. The second panel compares the baseline with the lagged form only: the archived degree hours (thresholds 18, 17 and 16$^\circ$C) allow the 17$^\circ$C hinge to be shifted by one degree but not by two, and the 16$^\circ$C hinge and the two-knot form not at all; the 17$^\circ$C hinge's $+1^\circ$C response is given in the text.}
+\label{tab:response_specification}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrcc}
+\toprule
+ & \multicolumn{6}{c}{Out-of-sample RMSE (\%)} & Lower & Signif. \\
+\cmidrule(lr){2-7}
+ & \multicolumn{3}{c}{vs.\ baseline} & \multicolumn{3}{c}{ERA5-Land vs.\ NARR} & (of 31) & ERA5-Land \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Specification & East & West & ERCOT & East & West & ERCOT & & / NARR \\
+\midrule
+Baseline: hinge at 18$^\circ$C & 0.0 & 0.0 & 0.0 & $-$9.9 & $-$3.4 & $-$17.8 & 28 & 26 / 0 \\
+Preceding 24 h added & $-$14.0 & $-$6.5 & $-$11.7 & $-$9.3 & $-$4.7 & $-$16.2 & 29 & 26 / 0 \\
+Hinge at 17$^\circ$C & $-$2.6 & $-$0.8 & $-$3.6 & $-$10.8 & $-$3.6 & $-$19.0 & 28 & 26 / 0 \\
+Hinge at 16$^\circ$C & $-$3.6 & $-$1.2 & $-$5.5 & $-$11.0 & $-$3.6 & $-$18.8 & 28 & 27 / 0 \\
+Knots at 16 and 18$^\circ$C & $-$4.0 & $-$1.7 & $-$5.6 & $-$11.5 & $-$3.7 & $-$19.0 & 28 & 26 / 0 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Summer response at $+1^\circ$C, East (\%)} & \multicolumn{4}{c}{ERA5-Land $-$ NARR} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-8}
+ & & & & \multicolumn{3}{c}{Summer, $+1^\circ$C (pp)} & Peak window \\
+\cmidrule(lr){5-7}
+Specification & ERA5-Land & NARR & MERRA2 & East & West & ERCOT & East, $+2^\circ$C (GW) \\
+\midrule
+Baseline: hinge at 18$^\circ$C & 4.20 & 3.70 & 3.92 & 0.50 & $-$0.09 & 0.63 & 4.2 \\
+Preceding 24 h added & 5.37 & 5.05 & 5.63 & 0.33 & $-$0.13 & 0.27 & 2.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

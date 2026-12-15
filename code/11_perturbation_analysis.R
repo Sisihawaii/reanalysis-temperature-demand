@@ -22,7 +22,11 @@
 #     output/intermediate/ (an input to the validation gate, not a result).
 #   Stage 2 (Parts D-F, ~3-15 min): validation gate, model fitting, outputs.
 #     Set CH3_PERTURB_STAGE2_ONLY=1 to rerun stage 2 from the saved
-#     intermediate (which is re-validated against the aligned data).
+#     intermediate (which is re-validated against the aligned data). In that
+#     mode the intermediate is read from output/intermediate/ if stage 1 has
+#     run here, otherwise from the archived copy in data/perturbation/
+#     (Zenodo archive), so the warming results can be regenerated without
+#     the cell-level files; the construction of the intermediate itself cannot.
 #
 # Stale-output protection: all publication outputs from a previous run are
 # deleted at start-up, stage 2 writes to a staging directory, and files are
@@ -88,8 +92,7 @@ FINAL_FILES <- c(
                          "perturbation_decomposition.csv", "perturbation_decomposition_summary.csv",
                          "perturbation_smearing_check.csv",
                          "table_perturbation.tex", "table_perturbation_stability.tex",
-                         "table_perturbation_decomposition.tex")),
-  file.path(FIG_DIR, "fig_perturbation_sensitivity.pdf"))
+                         "table_perturbation_decomposition.tex")))
 staged <- function(final_path) file.path(STAGE_DIR, basename(final_path))
 
 cat("=== Grid-Cell Perturbation Analysis ===\n")
@@ -245,9 +248,9 @@ ba_recon <- list(era5 = ba_era5, narr = ba_narr, merra2 = ba_merra2)
 saveRDS(rbindlist(ba_recon, idcol = "dataset"), INT_FILE)
 cat(sprintf("  Saved intermediate BA degree hours (unvalidated input to the gate): %s\n", INT_FILE))
 } else {
-  stopifnot(file.exists(INT_FILE))
-  cat(sprintf("\nStage 2 only: loading intermediate BA degree hours saved %s\n",
-              format(file.info(INT_FILE)$mtime, "%Y-%m-%d %H:%M")))
+  INT_FILE <- perturbation_intermediate()   # output/intermediate/ if stage 1 ran here, else the archived copy
+  cat(sprintf("\nStage 2 only: loading intermediate BA degree hours from %s (saved %s)\n",
+              INT_FILE, format(file.info(INT_FILE)$mtime, "%Y-%m-%d %H:%M")))
   ba_recon <- split(readRDS(INT_FILE), by = "dataset", keep.by = FALSE)
   for (d in names(ba_recon)) setkey(ba_recon[[d]], sf, ID, date_time)
   if (!all(sapply(ba_recon, function(x) "wsum" %in% names(x))))
@@ -400,7 +403,8 @@ stopifnot(nrow(results_df) == 31 * length(DATASETS) * length(PERTURBATIONS))
 fwrite(results_df, staged(file.path(TABLE_DIR, "perturbation_sensitivity.csv")))
 
 # ============================================================
-# Part F: Summaries, tables, and figure (written to staging, promoted at the end)
+# Part F: Summaries and tables (written to staging, promoted at the end); the BA-level
+# figures of the appendix are drawn from these outputs by 09_additional_figures.R
 # ============================================================
 # Equal-BA means, and interconnect totals = change in the summed predicted demand of the
 # region's BAs within each window (equivalently, BA responses weighted by the window's own
@@ -517,7 +521,7 @@ fmt_rg <- c(east = "East", west = "West", ercot = "ERCOT")
 tex <- c(
   "\\begin{table}[htbp]",
   "\\centering",
-  paste0("\\caption{Model-implied demand sensitivity to uniform temperature perturbations. ",
+  paste0("\\caption{Model-implied demand responses to uniform temperature perturbations. ",
          "CDH and HDH are recomputed at each grid cell after adding the perturbation to ",
          "cell-level temperatures, then population-weighted to the BA level with the same cells and weights ",
          "as the unperturbed baseline. Columns 4--7 are percentage changes in predicted demand averaged ",
@@ -617,34 +621,6 @@ for (r in names(SF_MAP)) {
 }
 tex3 <- c(tex3, "\\bottomrule", "\\end{tabular}", "\\end{table}")
 writeLines(tex3, staged(file.path(TABLE_DIR, "table_perturbation_decomposition.tex")))
-
-# --- Figure: paired dot plots by BA, ordered by cross-product spread within each region ---
-library(ggplot2)
-library(patchwork)
-
-plot_df <- results_df[delta_T == 1]
-plot_df[, dataset := factor(dataset, levels = DATASETS, labels = fmt_ds[DATASETS])]
-plot_df[, region := factor(region, levels = names(SF_MAP), labels = fmt_rg[names(SF_MAP)])]
-spread <- plot_df[, .(spread = max(pct_summer) - min(pct_summer)), by = .(region, BA)]
-setorder(spread, region, -spread)
-spread[, x_key := paste(region, BA)]          # region-specific key so facets order independently
-plot_df[, x_key := factor(paste(region, BA), levels = spread$x_key)]
-
-dot_panel <- function(yvar, ylab) {
-  ggplot(plot_df, aes(x = x_key, y = .data[[yvar]], color = dataset)) +
-    geom_hline(yintercept = 0, linetype = "dashed", alpha = 0.3) +
-    geom_point(size = 2, position = position_dodge(width = 0.5)) +
-    facet_grid(~region, scales = "free_x", space = "free_x") +
-    scale_x_discrete(labels = function(x) sub("^.* ", "", x)) +
-    scale_color_manual(values = COLORS) +   # same dataset colours as the other figures
-    labs(x = "Balancing authority (ordered by cross-product spread within region)", y = ylab, color = "Dataset") +
-    theme_minimal(base_size = 11) +
-    theme(legend.position = "bottom", panel.grid.minor = element_blank())
-}
-p_combined <- dot_panel("pct_summer", "% change in summer demand (+1°C)") /
-  dot_panel("pct_peak", "% change in peak-hour demand (+1°C)") +
-  plot_layout(guides = "collect") & theme(legend.position = "bottom")
-save_fig(staged(file.path(FIG_DIR, "fig_perturbation_sensitivity.pdf")), p_combined, width = 10, height = 8)
 
 # --- Promote staged outputs to their final locations ---
 for (f in FINAL_FILES) stopifnot(file.exists(staged(f)))

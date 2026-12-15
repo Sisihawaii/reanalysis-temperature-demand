@@ -161,7 +161,7 @@ if (file.exists(file.path(OUT_DIR, "dm_results.RDS"))) {
   tbl3 <- do.call(rbind, dm_summary_rows)
   colnames(tbl3)[4:6] <- c("First Better", "First Signif", "Second Signif")
   print(xtable(tbl3,
-               caption = "Summary of Diebold-Mariano tests. Significant wins report BAs where the named dataset has significantly lower held-out squared errors ($p < 0.05$).",
+               caption = "Summary of Diebold-Mariano tests. Significant wins report BAs where the named dataset has significantly lower out-of-sample squared errors ($p < 0.05$).",
                label = "tab:dm_summary"),
         include.rownames = FALSE,
         file = file.path(TABLE_DIR, "table3_dm_summary.tex"))
@@ -188,9 +188,9 @@ if (file.exists(file.path(OUT_DIR, "seasonal_results.RDS"))) {
   setnames(tbl4_wide, c("region", "season"), c("Region", "Season"))
 
   print(xtable(tbl4_wide,
-               caption = "Average held-out log-demand RMSE by season, reanalysis dataset, and interconnect region.",
+               caption = "Average out-of-sample log-demand RMSE by season, reanalysis dataset, and interconnect region (leave-one-year-out cross-validation).",
                label = "tab:seasonal_rmse", digits = 4),
-        include.rownames = FALSE,
+        include.rownames = FALSE, booktabs = TRUE, caption.placement = "top",
         file = file.path(TABLE_DIR, "table4_seasonal_rmse.tex"))
 }
 
@@ -229,7 +229,7 @@ if (file.exists(file.path(OUT_DIR, "cv_results.RDS"))) {
   sink(file.path(TABLE_DIR, "table_cv_summary.tex"))
   cat("\\begin{table}[htbp]\n")
   cat("\\centering\n")
-  cat("\\caption{Average held-out predictive $R^2$ ($1 - \\text{SS}_{\\text{res}}/\\text{SS}_{\\text{tot}}$, leave-one-year-out cross-validation).}\n")
+  cat("\\caption{Average out-of-sample $R^2$ ($1 - \\text{SS}_{\\text{res}}/\\text{SS}_{\\text{tot}}$ over the left-out year, leave-one-year-out cross-validation).}\n")
   cat("\\label{tab:cv_summary}\n")
   cat("\\begin{tabular}{llccc}\n")
   cat("\\toprule\n")
@@ -279,7 +279,7 @@ if (file.exists(file.path(OUT_DIR, "dm_results.RDS"))) {
   sink(file.path(TABLE_DIR, "table_dm_summary_main.tex"))
   cat("\\begin{table}[htbp]\n")
   cat("\\centering\n")
-  cat("\\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly held-out loss differential is averaged within calendar weeks, and the test uses a Newey-West variance of the weekly means. ``Signif.\\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}\n")
+  cat("\\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly out-of-sample loss differential is averaged within seven-day blocks of each left-out year, and the test uses a Newey-West variance of the block means. ``Better'' counts BAs by the sign of the mean loss differential, which can differ from the fold-averaged RMSE ranking of Table~\\ref{tab:cv_summary} and Figure~\\ref{fig:dotwhisker} when two products are nearly tied (one Western BA for ERA5-Land vs.\\ NARR); ``Signif.\\ wins'' counts BAs where the named dataset has significantly lower out-of-sample squared errors.}\n")
   cat("\\label{tab:dm_summary_main}\n")
   cat("\\begin{tabular}{lcccccc}\n")
   cat("\\toprule\n")

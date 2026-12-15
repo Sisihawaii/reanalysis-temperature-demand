@@ -95,8 +95,8 @@ They do not rebuild the cell-level files of `data/cells/`, the climate norms
   exactly from `cdh_18 - hdh_18 = temp - 18 m`), and scripts 10, 10b, 10c and 11
   rescale the weights directly. NARR and MERRA2 cover every cell (m = 1).
 - `demand15{e,w}_new.RDS` depend on release v1.1 of the cleaned EIA-930 data,
-  which is frozen on Zenodo (DOI 10.5281/zenodo.3690240, record 4116342 for
-  later versions); re-running stage 2 against a newer release or against the
+  which is frozen on Zenodo (DOI 10.5281/zenodo.3690240; concept record 3517196
+  lists the later versions); re-running stage 2 against a newer release or against the
   live EIA API will not reproduce the archived demand series exactly.
 - The cell-level NARR and MERRA2 files (`data/cells/`, ≈5 GB) are not publicly
   archived; they are available from the author on request (SHA-256 checksums

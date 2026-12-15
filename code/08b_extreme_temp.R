@@ -295,7 +295,7 @@ fig_extreme <- ggplot(regime_avg,
   facet_wrap(~toupper(region)) +
   scale_fill_manual(values = COLORS) +
   labs(x = "Temperature Regime (defined by ERA5-Land temperature)",
-       y = "Average Held-out RMSE (log demand)",
+       y = "Average out-of-sample RMSE (log demand)",
        fill = "Dataset") +
   THEME_PUB +
   theme(legend.position = "bottom")

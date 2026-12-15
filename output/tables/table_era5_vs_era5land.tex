@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{ERA5 at 0.25$^\circ$ against ERA5-Land (Weather Model, leave-one-year-out, fold-averaged RMSE of log demand). ERA5 is the 31~km atmospheric reanalysis from which ERA5-Land is derived; it serves as a diagnostic, not as a fourth candidate product, and is processed with the population weighting and code of the ERA5-Land arms of Table~\ref{tab:coarsening}. ERA5-C3x is ERA5-Land block-averaged to 0.3$^\circ$. \% diff is the difference of regional mean RMSE relative to the second product; lower counts the BAs in which ERA5 has the lower RMSE; DM counts the BAs with a significant Diebold-Mariano difference at the 5\% level, favoring ERA5 / favoring the second product.}
+\label{tab:era5_vs_era5land}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l cccc ccc ccc}
+\toprule
+ & \multicolumn{4}{c}{Regional mean RMSE} & \multicolumn{3}{c}{ERA5 vs.\ ERA5-Land} & \multicolumn{3}{c}{ERA5 vs.\ NARR} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11}
+Region (BAs) & ERA5-Land & ERA5-C3x & ERA5 & NARR & \% diff & lower & DM & \% diff & lower & DM \\
+\midrule
+East (15) & 0.0629 & 0.0628 & 0.0641 & 0.0697 & $+1.9$ & 6 & 2 / 6 & $-8.1$ & 15 & 12 / 0 \\
+West (15) & 0.0644 & 0.0645 & 0.0644 & 0.0667 & 0.0 & 10 & 0 / 2 & $-3.4$ & 13 & 9 / 1 \\
+ERCOT (1) & 0.0520 & 0.0520 & 0.0556 & 0.0631 & $+7.0$ & 0 & 0 / 1 & $-11.9$ & 1 & 1 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -113,6 +113,45 @@ corr_range <- corr_df[, .(
 print(corr_range)
 
 # ============================================================
+# 2b. Correlations after removing the calendar controls of the demand model
+# ============================================================
+# The raw hourly series are dominated by the diurnal and seasonal cycles, which every product
+# shares. The demand model identifies the weather coefficients from the variation left after its
+# calendar controls, so the products are also compared on the residuals of each series from a
+# regression on those controls (trend and the interacted hour-of-day, hour-of-year and day-of-week
+# splines): pairwise correlations of the residualized temperature, CDH and HDH, and the ratio of
+# each product's residual standard deviation to ERA5-Land's.
+cat("\n=== Correlations of the residualized series (calendar controls removed) ===\n")
+CAL_FORMULA <- ~ trend1 + ns(hour, df = HOUR_DF) * ns(yhour, df = YHOUR_DF) * factor(weekdaynum)
+resid_results <- list()
+for (reg in REGIONS) {
+  for (i in BA_IDS[[reg]]) {
+    d <- lapply(c("era5", "narr", "merra2"), function(ds) ALL_DATA[[reg]][[ds]][sf_id == i])
+    stopifnot(identical(d[[1]]$date_time, d[[2]]$date_time), identical(d[[1]]$date_time, d[[3]]$date_time))
+    q <- qr(model.matrix(CAL_FORMULA, d[[1]]))   # the calendar design is identical across products
+    r <- lapply(d, function(x) list(temp = qr.resid(q, x$temp), cdh = qr.resid(q, x$cdh_18), hdh = qr.resid(q, x$hdh_18)))
+    names(r) <- c("era5", "narr", "merra2")
+    for (pr in list(c("era5", "narr"), c("era5", "merra2"), c("narr", "merra2"))) {
+      resid_results[[length(resid_results) + 1]] <- data.table(
+        region = reg, BA = i, pair = paste(pr, collapse = "_"),
+        cor_temp_resid = cor(r[[pr[1]]]$temp, r[[pr[2]]]$temp),
+        cor_cdh_resid = cor(r[[pr[1]]]$cdh, r[[pr[2]]]$cdh),
+        cor_hdh_resid = cor(r[[pr[1]]]$hdh, r[[pr[2]]]$hdh),
+        sd_ratio_temp_resid = sd(r[[pr[2]]]$temp) / sd(r[[pr[1]]]$temp),
+        sd_temp_resid_first = sd(r[[pr[1]]]$temp), sd_temp_raw_first = sd(d[[match(pr[1], names(r))]]$temp))
+    }
+  }
+}
+resid_df <- rbindlist(resid_results)
+resid_summary <- resid_df[, .(n_ba = .N, cor_temp_resid = mean(cor_temp_resid), cor_cdh_resid = mean(cor_cdh_resid),
+                              cor_hdh_resid = mean(cor_hdh_resid), sd_ratio_temp_resid = mean(sd_ratio_temp_resid),
+                              share_of_temp_variance_left = mean(sd_temp_resid_first^2 / sd_temp_raw_first^2)),
+                          by = .(region, pair)]
+print(resid_summary[, lapply(.SD, function(v) if (is.numeric(v)) round(v, 3) else v)])
+fwrite(resid_df, file.path(TABLE_DIR, "temp_residual_correlations.csv"))
+fwrite(resid_summary, file.path(TABLE_DIR, "temp_residual_summary.csv"))
+
+# ============================================================
 # 3. Temperature bias: dataset differences (per BA)
 # ============================================================
 cat("\n=== Temperature Bias (Mean Differences) ===\n")
@@ -248,29 +287,39 @@ save_fig(file.path(FIG_DIR, "fig_temp_scatter_ba1.pdf"), fig_scatter,
        width = 10, height = 5, units = "in")
 cat("  Saved fig_temp_scatter_ba1.pdf\n")
 
-# --- Figure: Correlation heatmap across BAs ---
-corr_long <- melt(corr_df, id.vars = c("BA", "region"),
-                  measure.vars = c("cor_era5_narr", "cor_era5_merra2", "cor_narr_merra2"),
-                  variable.name = "pair", value.name = "correlation")
-corr_long$pair <- gsub("cor_", "", corr_long$pair)
-corr_long$pair <- gsub("_", " vs ", corr_long$pair)
-corr_long$pair <- gsub("era5", "ERA5-Land", corr_long$pair)
-corr_long$pair <- gsub("narr", "NARR", corr_long$pair)
-corr_long$pair <- gsub("merra2", "MERRA2", corr_long$pair)
-corr_long[, region := factor(REG_LABEL[region], levels = REG_LABEL)]
+# --- Figure: pairwise temperature correlations by BA, as measured and residualized ---
+# A dot plot in place of the former heatmap: the raw correlations all lie between 0.978 and
+# 0.996, so a colour scale with printed values was unreadable. Panel A: hourly population-
+# weighted temperature as measured; panel B: after the demand model's calendar controls are
+# removed (resid_df above), where the products differ more. Rows are sorted within each
+# interconnect by the residualized ERA5-Land vs NARR correlation, highest at the top.
+PAIR_LAB <- c(era5_narr = "ERA5-Land vs NARR", era5_merra2 = "ERA5-Land vs MERRA2", narr_merra2 = "NARR vs MERRA2")
+raw_long <- melt(corr_df, id.vars = c("BA", "region"),
+                 measure.vars = c("cor_era5_narr", "cor_era5_merra2", "cor_narr_merra2"),
+                 variable.name = "pair", value.name = "correlation")
+raw_long[, pair := sub("^cor_", "", as.character(pair))]
+raw_long[, panel := "A. Hourly temperature as measured"]
+res_long <- resid_df[, .(BA, region, pair, correlation = cor_temp_resid, panel = "B. After the model's calendar controls")]
+cor_long <- rbind(raw_long[, .(BA, region, pair, correlation, panel)], res_long)
+stopifnot(nrow(cor_long) == 2 * 3 * 31, !anyNA(cor_long$correlation))
+ord <- res_long[pair == "era5_narr"][order(factor(region, levels = c("east", "west", "ercot")), -correlation)]
+cor_long[, row := factor(paste(region, BA), levels = rev(paste(ord$region, ord$BA)))]
+cor_long[, region := factor(REG_LABEL[region], levels = REG_LABEL)]
+cor_long[, pair := factor(PAIR_LAB[pair], levels = PAIR_LAB)]
 
-fig_corr <- ggplot(corr_long, aes(x = as.factor(BA), y = pair, fill = correlation)) +
-  geom_tile(color = "white") +
-  geom_text(aes(label = sprintf("%.3f", correlation)), size = 2.5) +
-  facet_grid(~region, scales = "free_x", space = "free_x") +
-  scale_fill_gradient(low = "#FFFFCC", high = "#006837",
-                      limits = c(min(corr_long$correlation), 1)) +
-  labs(x = "BA", y = "", fill = "Correlation") +
+fig_corr <- ggplot(cor_long, aes(x = correlation, y = row, color = pair, shape = pair)) +
+  geom_point(size = 2.2) +
+  facet_grid(region ~ panel, scales = "free", space = "free_y") +
+  scale_y_discrete(labels = function(l) sub("^[a-z]+ ", "", l)) +
+  scale_color_manual(values = c(COLORS[["NARR"]], COLORS[["MERRA2"]], "grey45")) +
+  scale_shape_manual(values = c(17, 15, 16)) +
+  labs(x = "Correlation", y = "Balancing authority", color = NULL, shape = NULL) +
   THEME_PUB +
-  theme(panel.grid = element_blank())
+  theme(legend.position = "bottom", strip.text = element_text(face = "bold"),
+        strip.text.y = element_text(angle = 0), panel.grid.minor = element_blank())
 
 save_fig(file.path(FIG_DIR, "fig_temp_correlation.pdf"), fig_corr,
-       width = 12, height = 4, units = "in")
+       width = 9, height = 7.5, units = "in")
 cat("  Saved fig_temp_correlation.pdf\n")
 
 # ============================================================
@@ -301,7 +350,7 @@ print(xtable(temp_summary,
                              "means across balancing authorities of each BA's mean and standard deviation of hourly",
                              "temperature ($^\\circ$C) and of its mean hourly CDH and HDH (degree-hours, 18$^\\circ$C base)."),
              label = "tab:temp_summary", digits = c(0, 0, 0, 1, 1, 2, 2)),
-      include.rownames = FALSE,
+      include.rownames = FALSE, booktabs = TRUE, caption.placement = "top",
       file = file.path(TABLE_DIR, "table_temp_summary.tex"))
 
 # ============================================================

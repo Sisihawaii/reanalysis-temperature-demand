@@ -338,7 +338,7 @@ tex_lines <- c(
   "\\toprule",
   "Dataset & East & West & ERCOT \\\\",
   "\\midrule",
-  "\\multicolumn{4}{l}{\\textit{Average held-out $R^2$}} \\\\",
+  "\\multicolumn{4}{l}{\\textit{Average out-of-sample $R^2$}} \\\\",
   sprintf("ERA5-Land (0.1$^\\circ$) & %s & %s & %s \\\\",
     fmt_r2(avg("east","R2_era5")), fmt_r2(avg("west","R2_era5")), fmt_r2(avg("ercot","R2_era5"))),
   sprintf("ERA5-C3x (0.3$^\\circ$) & %s & %s & %s \\\\",

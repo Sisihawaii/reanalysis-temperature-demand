@@ -8,9 +8,13 @@
 #   2020-07-02 to 2020-12-31  release_2025_Jan_include_subregions (v1.4; seven large BAs are
 #                             cleaned by subregion and summed here)
 # Checks: (1) the same code applied to release_2019_Oct reproduces the demand of the analysis
-# sample exactly, otherwise the script stops; (2) the releases are compared where they overlap.
+# sample exactly, otherwise the script stops; (2) the releases are compared where they overlap;
+# (3) the constituent balancing authorities each release provides are listed, release_2020_Oct
+# must provide the footprint of the analysis sample, and any constituent that a later release
+# drops or reports as zero is recorded (release_2025_Jan omits NSB, a constituent of East BA 13).
 # Reads output/all_data_aligned.RDS (01b) and output/tables/ba_mapping.csv (00b).
-# Writes data/later_period/demand_later.RDS and output/tables/later_demand_release_checks.csv.
+# Writes data/later_period/demand_later.RDS, output/tables/later_demand_release_checks.csv and
+# output/tables/later_demand_constituents.csv.
 # Run by hand (not by run_all.sh): Rscript code/later_period/2_build_demand.R
 # ============================================================
 
@@ -60,7 +64,10 @@ read_release <- function(dir) {
   stopifnot(ba[, uniqueN(n_parts), by = ba][, all(V1 == 1)])   # every subregion present in every hour
   out <- ba[ba_map, on = "ba", nomatch = 0][, .(demand = sum(value), n_ba = .N), by = .(region, sf_id, date_time)]
   setkey(out, region, sf_id, date_time)
-  list(demand = out, bas = sort(unique(ba$ba)))
+  # per constituent: coverage, mean demand and the share of hours reported as zero
+  stats <- ba[, .(hours = .N, first_hour = min(date_time), last_hour = max(date_time), mean_mw = mean(value),
+                  share_zero = mean(value <= 0)), by = ba]
+  list(demand = out, bas = sort(unique(ba$ba)), stats = stats)
 }
 
 rel <- lapply(DEMAND_RELEASES, read_release)
@@ -68,6 +75,23 @@ for (nm in names(rel)) cat(sprintf("%s: %d BAs with cleaned demand, %s to %s; co
   length(rel[[nm]]$bas), format(min(rel[[nm]]$demand$date_time), "%Y-%m-%d %H:%M"),
   format(max(rel[[nm]]$demand$date_time), "%Y-%m-%d %H:%M"),
   paste(setdiff(ba_map$ba, rel[[nm]]$bas), collapse = " ")))
+
+# --- Check 3: constituents by release (the demand footprint of each region) ---
+constituents <- rbindlist(lapply(names(rel), function(nm) {
+  m <- merge(ba_map, rel[[nm]]$stats, by = "ba", all.x = TRUE)
+  m[, `:=`(release = nm, present = !is.na(hours))]
+  m[, .(release, region, sf_id, ba, present, hours, first_hour, last_hour, mean_mw, share_zero)]
+}))
+setorder(constituents, release, region, sf_id, ba)
+fwrite(constituents, file.path(TABLE_DIR, "later_demand_constituents.csv"))
+footprint <- function(nm) constituents[release == nm & present, sort(ba)]
+stopifnot(identical(footprint("r2019"), footprint("r2020")))   # the later release provides the sample's footprint
+missing_2025 <- setdiff(footprint("r2019"), footprint("r2025"))
+zero_2025 <- constituents[release == "r2025" & present & share_zero > 0.5, ba]
+cat(sprintf("\nCheck 3: release_2020_Oct provides all %d constituents of the analysis sample; release_2025_Jan omits %s and reports mostly zero demand for %s\n",
+            length(footprint("r2019")), if (length(missing_2025)) paste(missing_2025, collapse = " ") else "none",
+            if (length(zero_2025)) paste(zero_2025, collapse = " ") else "none"))
+for (b in missing_2025) print(constituents[ba == b, .(release, region, sf_id, ba, present, hours, mean_mw = round(mean_mw, 1), share_zero)])
 
 # --- Check 1: release_2019_Oct reproduces the demand of the analysis sample ---
 ALL_DATA <- readRDS(file.path(OUT_DIR, "all_data_aligned.RDS"))

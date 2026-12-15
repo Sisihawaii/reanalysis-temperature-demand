@@ -106,7 +106,7 @@ library(xtable)
 east_tex <- east_ba[, c("sf_id", "ba_codes", "region")]
 names(east_tex) <- c("BA ID", "Constituent Utilities", "Region")
 print(xtable(east_tex,
-             caption = "East Interconnect: consolidated balancing authority regions.",
+             caption = "East Interconnect: consolidated balancing authority regions. Region is the EIA-930 region of the constituent utilities.",
              label = "tab:ba_east"),
       include.rownames = FALSE,
       file = file.path(TABLE_DIR, "table_ba_east.tex"))
@@ -115,7 +115,7 @@ print(xtable(east_tex,
 west_tex <- west_ba[, c("sf_id", "ba_codes", "region")]
 names(west_tex) <- c("BA ID", "Constituent Utilities", "Region")
 print(xtable(west_tex,
-             caption = "West Interconnect: consolidated balancing authority regions.",
+             caption = "West Interconnect: consolidated balancing authority regions. Region is the EIA-930 region of the constituent utilities.",
              label = "tab:ba_west"),
       include.rownames = FALSE,
       file = file.path(TABLE_DIR, "table_ba_west.tex"))

@@ -187,15 +187,16 @@ frozen[, primary := year == 2019 | (year == 2020 & month <= 6)]
 # Level adjustment within each evaluation window: mean error per BA, model, year and demand release removed
 fz <- list(primary = frozen[primary == TRUE], extended = copy(frozen))
 for (w in WINDOWS) fz[[w]][, resid_adj := resid - mean(resid), by = .(region, sf_id, model, year, source)]
+# Sub-periods of the two windows (the adjustment is within year and release, so it carries over)
+fz[["2019"]] <- fz$primary[year == 2019]; fz[["2020 H1"]] <- fz$primary[year == 2020]; fz[["2020 H2"]] <- fz$extended[primary == FALSE]
+FZ_WINDOWS <- names(fz)
 saveRDS(fz, file.path(INT_DIR, "later_frozen_residuals.RDS"))
 
 fz_metrics <- function(d, label) d[, .(window = label, hours = .N, bias = mean(resid), rmse = sqrt(mean(resid^2)),
                                        rmse_adj = sqrt(mean(resid_adj^2)),
                                        r2 = 1 - sum(resid^2) / sum((log_demand - mean(log_demand))^2),
                                        trend_pct_per_year = trend_pct_per_year[1]), by = .(region, sf_id, model)]
-frozen_ba <- rbind(fz_metrics(fz$primary, "primary"), fz_metrics(fz$extended, "extended"),
-                   fz_metrics(fz$primary[year == 2019], "2019"), fz_metrics(fz$primary[year == 2020], "2020 H1"),
-                   fz_metrics(fz$extended[primary == FALSE], "2020 H2"))
+frozen_ba <- rbindlist(lapply(FZ_WINDOWS, function(w) fz_metrics(fz[[w]], w)))
 fwrite(frozen_ba, file.path(TABLE_DIR, "later_frozen_by_ba.csv"))
 # Regional means: mean log error, the percentage by which predicted demand exceeds actual on average,
 # RMSE, the share of the mean squared error due to the BA-year mean errors, and the fitted trend
@@ -223,7 +224,7 @@ dm_pair <- function(d, pr, col) {
   data.table(pair = paste(pr, collapse = " vs "), errors = if (col == "resid") "as they are" else "level-adjusted",
              dm_stat = r$test_stat, p_value = r$p_value, loss_diff = r$mean_loss_diff)
 }
-frozen_dm <- rbindlist(lapply(WINDOWS, function(w) rbindlist(lapply(seq_len(nrow(BAS)), function(j) {
+frozen_dm <- rbindlist(lapply(FZ_WINDOWS, function(w) rbindlist(lapply(seq_len(nrow(BAS)), function(j) {
   d <- fz[[w]][region == BAS$region[j] & sf_id == BAS$sf_id[j]]
   rbindlist(lapply(PAIRS, function(pr) rbind(dm_pair(d, pr, "resid"), dm_pair(d, pr, "resid_adj"))))[
     , `:=`(window = w, region = BAS$region[j], sf_id = BAS$sf_id[j])]
@@ -282,7 +283,7 @@ cv_dm <- rbindlist(lapply(WINDOWS, function(w) rbindlist(lapply(c("later folds",
   }))))))
 fwrite(cv_dm, file.path(TABLE_DIR, "later_cv_dm.csv"))
 
-# Held-out RMSE of the later folds by season (local months), extended window: two full years
+# Out-of-sample RMSE of the later folds by season (local months), extended window: two full years
 cv[, season := get_season(month)]
 cv_season <- cv[window == "extended" & year %in% LATER_YEARS, .(rmse = sqrt(mean(resid^2))), by = .(region, sf_id, model, season)]
 fwrite(cv_season, file.path(TABLE_DIR, "later_cv_seasonal.csv"))
@@ -292,17 +293,17 @@ fwrite(cv_season, file.path(TABLE_DIR, "later_cv_seasonal.csv"))
 # ------------------------------------------------------------
 # rmse: region, sf_id, model, rmse (one row per BA and product); dm: region, sf_id, loss_diff, p_value
 # (loss_diff < 0: the first product of the pair has the lower squared errors), or NULL
-pair_row <- function(pr, evaluation, window, rmse, dm = NULL) {
-  r <- dcast(rmse[model %in% pr], region + sf_id ~ model, value.var = "rmse")
+pair_row <- function(pr, evaluation, window, rmse, dm = NULL, bas = BAS) {
+  r <- dcast(rmse[model %in% pr], region + sf_id ~ model, value.var = "rmse")[bas, on = c("region", "sf_id"), nomatch = 0]
   setnames(r, pr, c("first", "second"))
-  stopifnot(nrow(r) == 31, !anyNA(r))
+  stopifnot(nrow(r) == nrow(bas), !anyNA(r))
   if (is.null(dm)) dm <- r[, .(region, sf_id, loss_diff = NA_real_, p_value = NA_real_)]
   r <- merge(r, dm[, .(region, sf_id, loss_diff, p_value)], by = c("region", "sf_id"))
-  stopifnot(nrow(r) == 31)
+  stopifnot(nrow(r) == nrow(bas))
   s <- r[, .(lower = sum(first < second), pct = 100 * (mean(first) / mean(second) - 1),
              sig1 = sum(loss_diff < 0 & p_value < 0.05), sig2 = sum(loss_diff > 0 & p_value < 0.05)), by = region]
   g <- function(reg, col) s[region == reg][[col]]
-  data.table(pair = paste(pr, collapse = " vs "), evaluation = evaluation, window = window,
+  data.table(pair = paste(pr, collapse = " vs "), evaluation = evaluation, window = window, n_ba = nrow(r),
              first_lower_rmse = sum(s$lower), lower_east = g("east", "lower"), lower_west = g("west", "lower"), lower_ercot = g("ercot", "lower"),
              rmse_pct_east = g("east", "pct"), rmse_pct_west = g("west", "pct"), rmse_pct_ercot = g("ercot", "pct"),
              dm_first_sig = sum(s$sig1), dm_second_sig = sum(s$sig2),
@@ -320,23 +321,32 @@ main_dm <- function(pr) {
   d
 }
 EVAL <- c(main = "Main analysis: cross-validation within 2016-2018",
-          cv = "Extended cross-validation: new held-out folds",
+          cv = "Extended cross-validation: new left-out folds",
           frozen = "Frozen 2016-2018 models: errors as they are",
           frozen_adj = "Frozen 2016-2018 models: level-adjusted errors")
 cv_rmse <- function(w, f) cv_ba[window == w & fold == f, .(region, sf_id, model, rmse)]
-summ <- rbindlist(lapply(PAIRS, function(pr) {
+frozen_rows <- function(pr, w, bas = BAS) {
   pl <- paste(pr, collapse = " vs ")
-  rbind(
-    pair_row(pr, EVAL[["main"]], "2016-2018", main_rmse, main_dm(pr)),
-    rbindlist(lapply(WINDOWS, function(w) rbind(
-      pair_row(pr, EVAL[["cv"]], w, cv_rmse(w, "mean of later folds"), cv_dm[window == w & folds == "later folds" & pair == pl]),
-      pair_row(pr, EVAL[["frozen"]], w, frozen_ba[window == w, .(region, sf_id, model, rmse)],
-               frozen_dm[window == w & errors == "as they are" & pair == pl]),
-      pair_row(pr, EVAL[["frozen_adj"]], w, frozen_ba[window == w, .(region, sf_id, model, rmse = rmse_adj)],
-               frozen_dm[window == w & errors == "level-adjusted" & pair == pl]),
-      rbindlist(lapply(as.character(LATER_YEARS), function(f)
-        pair_row(pr, paste0(EVAL[["cv"]], ", fold ", f), w, cv_rmse(w, f), cv_dm[window == w & folds == f & pair == pl])))))))
-}))
+  rbind(pair_row(pr, EVAL[["frozen"]], w, frozen_ba[window == w, .(region, sf_id, model, rmse)],
+                 frozen_dm[window == w & errors == "as they are" & pair == pl], bas),
+        pair_row(pr, EVAL[["frozen_adj"]], w, frozen_ba[window == w, .(region, sf_id, model, rmse = rmse_adj)],
+                 frozen_dm[window == w & errors == "level-adjusted" & pair == pl], bas))
+}
+cv_rows <- function(pr, w, bas = BAS) {
+  pl <- paste(pr, collapse = " vs ")
+  rbind(pair_row(pr, EVAL[["cv"]], w, cv_rmse(w, "mean of later folds"), cv_dm[window == w & folds == "later folds" & pair == pl], bas),
+        rbindlist(lapply(as.character(LATER_YEARS), function(f)
+          pair_row(pr, paste0(EVAL[["cv"]], ", fold ", f), w, cv_rmse(w, f), cv_dm[window == w & folds == f & pair == pl], bas))))
+}
+# The 2025 release, used from July 2020, omits one constituent of East BA 13 (NSB, about 0.5% of its
+# demand), so the extended-window results are also given without that BA
+BAS_FOOTPRINT <- BAS[!(region == "east" & sf_id == 13)]
+summ <- rbindlist(lapply(PAIRS, function(pr) rbind(
+  pair_row(pr, EVAL[["main"]], "2016-2018", main_rmse, main_dm(pr)),
+  frozen_rows(pr, "primary"), frozen_rows(pr, "2019"), frozen_rows(pr, "2020 H1"), cv_rows(pr, "primary"),
+  frozen_rows(pr, "extended"), frozen_rows(pr, "2020 H2"), cv_rows(pr, "extended"),
+  frozen_rows(pr, "extended", BAS_FOOTPRINT)[, window := "extended, without East BA 13"],
+  cv_rows(pr, "extended", BAS_FOOTPRINT)[, window := "extended, without East BA 13"])))
 fwrite(summ, file.path(TABLE_DIR, "later_summary.csv"))
 
 # ------------------------------------------------------------
@@ -344,16 +354,18 @@ fwrite(summ, file.path(TABLE_DIR, "later_summary.csv"))
 # ------------------------------------------------------------
 num <- function(x, digits = 1) sub("^-", "$-$", formatC(x, format = "f", digits = digits))
 ROW_LABEL <- c("Main analysis, 2016--2018",
-               "Extended cross-validation, new folds",
                "Forecasts of the 2016--2018 models",
-               "\\quad level-adjusted errors")
+               "\\quad 2019 only",
+               "\\quad level-adjusted errors (ex post)",
+               "Extended cross-validation, new folds")
 tex <- c(
   "\\begin{table}[htbp]", "\\centering",
   paste0("\\caption{Out-of-period validation of the Weather Model on January 2019--June 2020. In each panel, the first row repeats the ",
-         "cross-validation of the main analysis for reference. The second row reports the two new held-out folds (2019 and January--June 2020) of the ",
-         "leave-one-year-out cross-validation on the extended sample, with the RMSE averaged over the folds. The third and fourth rows ",
-         "report forecasts of the models fitted on 2016--2018, with the errors as they are and after removing each BA's mean error ",
-         "within each calendar year. ``Lower RMSE'' is the number of BAs (of 31) in which the first product of the pair has the ",
+         "cross-validation of the main analysis for reference. The second row reports the forecasts of the models fitted on 2016--2018, ",
+         "with their coefficients held fixed and the errors as they are; the third restricts them to 2019; the fourth removes each BA's ",
+         "mean forecast error within each calendar year, an ex post diagnostic that uses the realized demand of that year. The last row ",
+         "reports the two new left-out folds (2019 and January--June 2020) of the leave-one-year-out cross-validation on the extended ",
+         "sample, with the RMSE averaged over the folds. ``Lower RMSE'' is the number of BAs (of 31) in which the first product of the pair has the ",
          "lower log-demand RMSE. The RMSE difference is the first product's RMSE relative to the second's, from regional means ",
          "across BAs. The last two columns count the BAs in which a Diebold-Mariano test on weekly mean loss differentials is ",
          "significant at the 5\\% level in favor of the first and of the second product.}"),
@@ -364,8 +376,12 @@ tex <- c(
   "Evaluation & RMSE & East & West & ERCOT & First & Second \\\\", "\\midrule")
 for (k in seq_along(PAIRS)) {
   pl <- paste(PAIRS[[k]], collapse = " vs ")
-  rows <- rbind(summ[pair == pl & window == "2016-2018"], summ[pair == pl & window == "primary" & evaluation %in% EVAL])
-  stopifnot(nrow(rows) == 4, rows$evaluation == EVAL)
+  rows <- rbind(summ[pair == pl & window == "2016-2018"],
+                summ[pair == pl & window == "primary" & evaluation == EVAL[["frozen"]]],
+                summ[pair == pl & window == "2019" & evaluation == EVAL[["frozen"]]],
+                summ[pair == pl & window == "primary" & evaluation == EVAL[["frozen_adj"]]],
+                summ[pair == pl & window == "primary" & evaluation == EVAL[["cv"]]])
+  stopifnot(nrow(rows) == 5)
   tex <- c(tex, sprintf("\\multicolumn{7}{l}{\\textit{%s vs.\\ %s}} \\\\", LABEL[[PAIRS[[k]][1]]], LABEL[[PAIRS[[k]][2]]]),
            sprintf("%s & %d & %s & %s & %s & %d & %d \\\\", ROW_LABEL, rows$first_lower_rmse, num(rows$rmse_pct_east),
                    num(rows$rmse_pct_west), num(rows$rmse_pct_ercot), rows$dm_first_sig, rows$dm_second_sig),
@@ -396,7 +412,7 @@ sig2 <- frozen_dm[window == "primary" & errors == "as they are" & loss_diff > 0 
 print(dcast(merge(frozen_dm[window == "primary"], sig2, by = c("pair", "region", "sf_id")),
             pair + region + sf_id ~ errors, value.var = c("dm_stat", "p_value"))[, lapply(.SD, function(v) if (is.numeric(v)) round(v, 3) else v)])
 
-cat("\n--- BA-level RMSE gap (first vs second product, %): main analysis vs the new held-out folds (primary window) ---\n")
+cat("\n--- BA-level RMSE gap (first vs second product, %): main analysis vs the new left-out folds (primary window) ---\n")
 for (pr in PAIRS) {
   gap <- function(x) dcast(x[model %in% pr], region + sf_id ~ model, value.var = "rmse")[, .(region, sf_id, gap = 100 * (get(pr[1]) / get(pr[2]) - 1))]
   m <- merge(gap(main_rmse), gap(cv_rmse("primary", "mean of later folds")), by = c("region", "sf_id"), suffixes = c("_main", "_later"))

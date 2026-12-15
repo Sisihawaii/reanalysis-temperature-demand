@@ -3,6 +3,39 @@
 # Source this file after 00_setup.R
 # ============================================================
 
+# --- Map helpers (07b_ba_map.R and 09_additional_figures.R; the callers load package sf) ---
+
+# The archived polygons (SHAPE_FILES, set in 00_setup.R) are in lon/lat WGS84. For display they
+# are projected to the Lambert Conformal Conic definition of the original NARR-matched
+# shapefiles, so the maps look as in the original.
+LCC_CRS <- paste0(
+  'PROJCS["Lambert_Conformal_Conic",GEOGCS["GCS_WGS_1984",DATUM["D_unknown",',
+  'SPHEROID["WGS84",6378137,298.257223563]],PRIMEM["Greenwich",0],',
+  'UNIT["Degree",0.017453292519943295]],PROJECTION["Lambert_Conformal_Conic"],',
+  'PARAMETER["standard_parallel_1",50],PARAMETER["standard_parallel_2",50],',
+  'PARAMETER["latitude_of_origin",50],PARAMETER["central_meridian",-107],',
+  'PARAMETER["false_easting",5632642.22547],PARAMETER["false_northing",4612545.65137],',
+  'UNIT["Meter",1]]')
+read_lcc <- function(path) {
+  s <- sf::st_read(path, quiet = TRUE)
+  s$ID <- as.integer(s$ID)                         # stored as text in the lon/lat .dbf; must index 1..15
+  s <- suppressWarnings(sf::st_set_crs(s, 4326))   # file CRS is WGS84 lon/lat with an unnamed GEOGCS
+  sf::st_transform(s, LCC_CRS)
+}
+
+# Geometry for display: the archived polygons are unions of fine population cells (1.5 million
+# vertices in the East). Parts under 25 km2 (0.05% of the area) are dropped and the outlines
+# simplified with a 1 km tolerance (0.002 in at print scale), which keeps a map at about 0.4 MB.
+simplify_for_display <- function(s, min_km2 = 25, tol_m = 1000) {
+  g <- lapply(sf::st_geometry(s), function(g) {
+    p <- sf::st_cast(sf::st_sfc(g, crs = sf::st_crs(s)), "POLYGON")
+    a <- as.numeric(sf::st_area(p)) / 1e6
+    sf::st_union(p[a >= min_km2 | a == max(a)])[[1]]
+  })
+  sf::st_geometry(s) <- sf::st_sfc(g, crs = sf::st_crs(s))
+  sf::st_simplify(s, dTolerance = tol_m, preserveTopology = TRUE)
+}
+
 # --- R-squared and RMSE calculation ---
 
 # Out-of-sample RMSE and predictive R2 for log-demand models

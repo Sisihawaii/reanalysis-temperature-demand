@@ -1,6 +1,6 @@
 \begin{table}[htbp]
 \centering
-\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly held-out loss differential is averaged within calendar weeks, and the test uses a Newey-West variance of the weekly means. ``Signif.\ wins'' counts BAs where the named dataset has significantly lower held-out squared errors.}
+\caption{Diebold-Mariano test summary (weather model, $p < 0.05$). The hourly out-of-sample loss differential is averaged within seven-day blocks of each left-out year, and the test uses a Newey-West variance of the block means. ``Better'' counts BAs by the sign of the mean loss differential, which can differ from the fold-averaged RMSE ranking of Table~\ref{tab:cv_summary} and Figure~\ref{fig:dotwhisker} when two products are nearly tied (one Western BA for ERA5-Land vs.\ NARR); ``Signif.\ wins'' counts BAs where the named dataset has significantly lower out-of-sample squared errors.}
 \label{tab:dm_summary_main}
 \begin{tabular}{lcccccc}
 \toprule
